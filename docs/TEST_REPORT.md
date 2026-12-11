@@ -4,8 +4,8 @@ Generated on 2026-12-11 by running the suites locally (`npm test` in each packag
 
 | Suite | Files | Tests | Result |
 |---|---|---|---|
-| Backend API (Vitest + Supertest against PostgreSQL 16) | 6 | 75 | All passed |
-| Frontend (Vitest + Testing Library, jsdom) | 2 | 12 | All passed |
+| Backend API (Vitest + Supertest against PostgreSQL 16) | 6 | 77 | All passed |
+| Frontend (Vitest + Testing Library, jsdom) | 4 | 24 | All passed |
 
 ## Backend coverage (`npm run test:coverage`)
 
@@ -13,7 +13,7 @@ Generated on 2026-12-11 by running the suites locally (`npm test` in each packag
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |   97.79 |    89.87 |   98.46 |   98.42 |                   
+All files          |    97.8 |    89.87 |   98.48 |   98.42 |                   
  src               |   91.11 |    72.22 |    92.3 |   94.59 |                   
   config.ts        |      80 |       50 |     100 |     100 | 6-15              
   errors.ts        |   89.28 |       90 |   88.88 |    90.9 | 45-46             
@@ -22,7 +22,7 @@ All files          |   97.79 |    89.87 |   98.46 |   98.42 |
  src/bookings      |     100 |    94.44 |     100 |     100 |                   
   ...gs.service.ts |     100 |    94.44 |     100 |     100 | 69                
  src/events        |     100 |    96.55 |     100 |     100 |                   
-  events.schema.ts |     100 |       80 |     100 |     100 | 41                
+  events.schema.ts |     100 |       80 |     100 |     100 | 43                
 -------------------|---------|----------|---------|---------|-------------------
 ```
 
@@ -41,6 +41,7 @@ All files          |   97.79 |    89.87 |   98.46 |   98.42 |
 - ✅ Events API › POST /api/events › creates an event and returns it with an id
 - ✅ Events API › POST /api/events › normalises the event code to trimmed upper case
 - ✅ Events API › POST /api/events › rejects a duplicate event code with a clear 409, regardless of case
+- ✅ Events API › POST /api/events › rejects creating an event that starts in the past
 - ✅ Events API › POST /api/events › rejects unknown category with 400
 - ✅ Events API › POST /api/events › rejects negative price with 400
 - ✅ Events API › POST /api/events › rejects fractional seats with 400
@@ -50,6 +51,7 @@ All files          |   97.79 |    89.87 |   98.46 |   98.42 |
 - ✅ Events API › GET /api/events › lists only upcoming events, soonest first
 - ✅ Events API › GET /api/events/:id › returns a single event, or 404 for an unknown / malformed id
 - ✅ Events API › PUT /api/events/:id › updates only the provided fields
+- ✅ Events API › PUT /api/events/:id › rejects moving an event into the past
 - ✅ Events API › PUT /api/events/:id › rejects changing the code to another event's code
 - ✅ Events API › PUT /api/events/:id › allows keeping its own code
 - ✅ Events API › PUT /api/events/:id › returns 404 for an unknown event and 400 for invalid fields
@@ -129,6 +131,14 @@ All files          |   97.79 |    89.87 |   98.46 |   98.42 |
 ### Frontend
 
 
+**src/lib/relative.test.ts**
+
+- ✅ startsIn › says "Started" once the start time has passed
+- ✅ startsIn › says "Today" for a daytime start later today and "Tonight" from 5 PM
+- ✅ startsIn › says "Tomorrow" for the next calendar day, even if under 24 hours away
+- ✅ startsIn › counts calendar days for the next few weeks
+- ✅ startsIn › stays quiet for events more than a month away
+
 **src/lib/availability.test.ts**
 
 - ✅ bookingAvailability › is open for an upcoming event with seats
@@ -141,8 +151,21 @@ All files          |   97.79 |    89.87 |   98.46 |   98.42 |
 
 **src/components/TicketCard.test.tsx**
 
-- ✅ TicketCard › shows the event details and the price
-- ✅ TicketCard › books the chosen number of tickets and shows the running total
+- ✅ TicketCard › shows the event details, price and how soon it starts
+
+**src/pages/BookingsPage.test.tsx**
+
+- ✅ BookingsPage › separates upcoming bookings from past and cancelled ones
+- ✅ BookingsPage › only offers cancellation on upcoming confirmed bookings
+- ✅ BookingsPage › confirms before cancelling and says how many tickets are released
+
+**src/components/TicketCard.test.tsx**
+
+- ✅ TicketCard › asks for confirmation with a full summary before booking anything
+- ✅ TicketCard › books only after the user confirms, then shows the booking reference
+- ✅ TicketCard › lets the user back out of the confirmation without booking
+- ✅ TicketCard › keeps the confirmation open and explains the problem when booking fails
 - ✅ TicketCard › never lets the quantity go above the seats left or below 1
+- ✅ TicketCard › explains the per-booking limit once the user reaches it
 - ✅ TicketCard › disables booking when the event is sold out
 - ✅ TicketCard › disables booking when the event has already started

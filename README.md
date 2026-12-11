@@ -30,22 +30,36 @@ It was built test-first as a TDD kata. The backend is a REST API in TypeScript a
 - Register and sign in. Sessions use JWTs, and the app signs you out automatically when a token expires.
 - **What's on:** every upcoming event, soonest first, each shown as a ticket. The colored edge shows the category, and a perforated tear line separates the details from the price stub.
 - **Search and filter:** by name, venue, category, date range and price range. Filters can be combined.
-- **Book:** a quantity stepper shows the running total, for example "Book 3 tickets for $75.00". The button is disabled and says **Sold out** or **Already started** when booking isn't possible.
-- **My bookings:** your bookings, newest first, with the price paid. **Cancel booking** asks for confirmation and is offered only while cancellation is still allowed. Cancelled bookings get a "Cancelled" stamp.
+- **Book, then confirm:** a quantity stepper shows the running total, for example "Book 3 tickets for $75.00". Clicking it opens a **confirmation window** with the event, venue, date, ticket count × price and the total. Nothing is booked until you click **Confirm booking**. The same window then shows your **booking reference**, or, if the booking fails (for example, someone took the last seats), the reason, so you can adjust and try again.
+- Booking is disabled, with the reason shown, when an event is **Sold out** or has **Already started**. A "Max 10 per booking" hint appears when you reach the limit.
+- **My bookings:** split into **Upcoming** and **Past and cancelled**, with a total such as "5 tickets for 3 upcoming events". **Cancel booking** opens a confirmation that says how many tickets will be released, and it's offered only while cancellation is still allowed. Cancelled bookings get a "Cancelled" stamp.
 
 **Admins**
-- **Manage events:** create and edit events, delete them (with confirmation) and add seats. Past events are listed too.
+- **Manage events:** create and edit events, delete them and add seats. Past events are listed too.
+- Deleting asks for confirmation and warns that the event's bookings will be removed.
+- Editing sends only the fields you changed, so you can fix a typo on an event that has already started without the API rejecting its past date. If nothing changed, the form says so.
+- The date picker won't accept a past date for a new event, and the API enforces the same rule.
 
-**Quality**
-- Responsive from 390 px phones up to desktop. Visible keyboard focus, labelled controls, a status region that screen readers announce for success and error messages, and support for reduced motion.
+**Small details**
+- **Event tickets:** a countdown label on each ticket ("Tonight", "Tomorrow", "In 5 days"), counted in calendar days so that 8 AM tomorrow says "Tomorrow". Low stock is highlighted ("Only 4 seats left").
+- **Loading:** ticket-shaped placeholders appear while lists load.
+- **Search:** the "Venue, dates and price" panel shows how many filters are active. The "To" date can't be set before "From", and a minimum price above the maximum is caught before searching.
+- **Sign-in:** a show/hide password toggle. After signing in you return to the page you were trying to open. When a token expires, the app signs you out and shows "Your session expired".
+- **Browser tabs:** every page sets its own tab title.
+
+**Accessibility and quality**
+- Dialogs use the native `<dialog>` element: focus stays inside, **Esc** or a click on the dimmed background closes them, and the safe choice ("Go back", "Keep booking") has focus where an action can't be undone.
+- A "Skip to content" link is the first tab stop. Keyboard focus is always visible, every control is labelled, and success and error messages are read out by screen readers.
+- Responsive from 390 px phones up to desktop, with support for reduced motion.
 
 ## Screenshots
 
 | | |
 |---|---|
 | **Sign in** ![Sign in](docs/screenshots/01-sign-in.png) | **Search and filters** ![Search](docs/screenshots/03-search-filters.png) |
-| **Booking confirmation** ![Booked](docs/screenshots/04-booked-toast.png) | **Sold-out event (Book disabled)** ![Sold out](docs/screenshots/05-sold-out.png) |
-| **My bookings (with a cancelled booking)** ![My bookings](docs/screenshots/06-my-bookings.png) | **Admin: manage events** ![Admin](docs/screenshots/07-admin-console.png) |
+| **Confirm before booking** ![Confirm](docs/screenshots/04-confirm-booking.png) | **Booked, with reference** ![Booked](docs/screenshots/04b-booked.png) |
+| **Sold-out event (Book disabled)** ![Sold out](docs/screenshots/05-sold-out.png) | **My bookings: upcoming, past and cancelled** ![My bookings](docs/screenshots/06-my-bookings.png) |
+| **Confirm before cancelling** ![Cancel](docs/screenshots/06b-cancel-confirm.png) | **Admin: manage events** ![Admin](docs/screenshots/07-admin-console.png) |
 | **Mobile** ![Mobile](docs/screenshots/08-mobile.png) | |
 
 ## Tech stack
@@ -119,11 +133,11 @@ PostgreSQL must be running (`docker compose up -d`).
 
 ```bash
 cd backend
-npm test                  # 75 API tests against the ticketing_test database
+npm test                  # 77 API tests against the ticketing_test database
 npm run test:coverage     # same, with a coverage report
 
 cd ../frontend
-npm test                  # 12 UI and logic tests
+npm test                  # 24 UI and logic tests
 ```
 
 Every API test starts by truncating the test database, so tests are independent and can be run in any order. Test files run one at a time because they share one database.
@@ -162,6 +176,7 @@ Status codes: `400` invalid input, `401` missing or invalid token, `403` not all
 | **No booking past events** | `starts_at > now()` is part of the same booking statement. The response is `409 This event has already started`. |
 | **Booking record** | `bookings` stores the user, event, number of tickets, `total_price` (calculated in SQL as the price at that moment × tickets, so later price changes don't affect it), `booked_at`, and a `status` of `CONFIRMED` or `CANCELLED`. |
 | **Cancellation: only the owner, only before the event starts, only once** | One statement sets the booking to `CANCELLED` only if it belongs to the caller, is still `CONFIRMED` and its event hasn't started; the same statement returns its tickets to the event. If nothing matched, a follow-up query picks the precise error: `404`, `403`, `409 already cancelled` or `409 event has started`. Tested by sending three cancellation requests at once: the seats come back exactly once. |
+| **Event dates are in the future** | Creating an event, or moving one to a new date, with a start time that has already passed is rejected with `400 Event date must be in the future`. |
 | **Admin-only actions** | `authenticate`, then `requireAdmin` middleware. Users can't give themselves the admin role at registration. |
 
 ## Project structure
@@ -185,8 +200,8 @@ Status codes: `400` invalid input, `401` missing or invalid token, `403` not all
 │       ├── api.ts              Typed API client, session storage
 │       ├── auth.tsx            Sign-in state shared across the app (AuthContext)
 │       ├── toast.tsx           Status messages
-│       ├── lib/                Booking availability rules, formatting, dates, category colors
-│       ├── components/         Ticket, TicketCard, EventForm (+ tests)
+│       ├── lib/                Booking availability rules, countdown labels, formatting, dates, category colors
+│       ├── components/         Ticket, TicketCard, Modal, EventForm, TicketSkeleton (+ tests)
 │       └── pages/              Sign in/register, What's on, My bookings, Manage events
 └── docs/
     ├── screenshots/
@@ -210,6 +225,8 @@ test(bookings)  → feat(bookings)    booking and add-seats
 test(bookings)  → feat(bookings)    my bookings and cancellation
 refactor        shared UUID guard and test helpers
 test(web)       → feat(web)         ticket card availability and booking stepper
+test            → feat(events)      future-only event dates
+                → feat(web)         booking confirmation, bookings sections, polish
 ```
 
 Run `git log --oneline` to see the full history.
@@ -220,8 +237,8 @@ Full report: [docs/TEST_REPORT.md](docs/TEST_REPORT.md)
 
 | Suite | Tests | Result |
 |---|---|---|
-| Backend API | 75 | All passing |
-| Frontend | 12 | All passing |
+| Backend API | 77 | All passing |
+| Frontend | 24 | All passing |
 | Backend coverage | | 98.4% lines, 89.9% branches |
 
 ## My AI Usage
