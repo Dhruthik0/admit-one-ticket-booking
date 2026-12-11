@@ -139,11 +139,11 @@ export function EventsPage() {
               <input type="date" className="field" min={form.from || undefined} value={form.to} onChange={(e) => set('to')(e.target.value)} />
             </label>
             <label>
-              <span className="label">Min price ($)</span>
+              <span className="label">Min price (₹)</span>
               <input type="number" min="0" className="field" value={form.minPrice} onChange={(e) => set('minPrice')(e.target.value)} />
             </label>
             <label>
-              <span className="label">Max price ($)</span>
+              <span className="label">Max price (₹)</span>
               <input type="number" min={form.minPrice || '0'} className="field" value={form.maxPrice} onChange={(e) => set('maxPrice')(e.target.value)} />
             </label>
           </div>

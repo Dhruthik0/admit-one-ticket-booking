@@ -4,7 +4,7 @@ import { pool } from './pool.js';
 
 /**
  * Creates the admin account (from ADMIN_EMAIL / ADMIN_PASSWORD), a demo user and
- * a set of demo events. Safe to run repeatedly.
+ * a set of demo events (prices in INR). Safe to run repeatedly.
  */
 const adminEmail = (process.env.ADMIN_EMAIL ?? 'admin@example.com').toLowerCase();
 const adminPassword = process.env.ADMIN_PASSWORD ?? 'Admin@12345';
@@ -17,16 +17,16 @@ const at = (days: number, hour: number) => {
 };
 
 const demoEvents = [
-  ['NEON-26', 'Neon Nights: Synthwave Live', 'Retro synths, lasers and a midnight skyline.', 'Harbor Arena', 'concert', at(6, 20), 59, 240],
-  ['DEVSUM-27', 'DevSummit 2027', 'Two tracks on platform engineering and AI tooling.', 'Expo Centre, Hall B', 'conference', at(21, 9), 299, 400],
-  ['DERBY-01', 'City Derby: Reds vs Blues', 'The rivalry match of the season.', 'Riverside Stadium', 'sports', at(10, 18), 45, 1200],
-  ['HAMLET-RX', 'Hamlet, Reimagined', 'A modern-dress staging in the round.', 'The Old Vic Playhouse', 'theatre', at(14, 19), 72.5, 180],
-  ['LAUGH-LAB', 'Laugh Lab: New Material Night', 'Five comics testing their sharpest new sets.', 'The Cellar Club', 'comedy', at(3, 21), 18, 60],
-  ['SOLSTICE', 'Solstice Open-Air Festival', 'Three stages, food trucks and sunrise sets.', 'Meadow Park', 'festival', at(45, 12), 129, 5000],
-  ['JAZZ-ROOF', 'Jazz on the Rooftop', 'An intimate quartet under the stars.', 'Skyline Terrace', 'concert', at(2, 20), 35, 4],
-  ['AI-FORUM', 'Applied AI Forum', 'Case studies from teams shipping AI products.', 'Innovation Hub', 'conference', at(30, 10), 149, 250],
-  ['MARATHON', 'Harbor City Marathon', 'Spectator grandstand passes at the finish line.', 'Harbor Promenade', 'sports', at(60, 7), 15, 0],
-  ['PHANTOM-S', 'The Phantom Suite', 'An orchestral evening of musical theatre classics.', 'Grand Opera House', 'theatre', at(-3, 19), 89, 120],
+  ['NEON-26', 'Neon Nights: Synthwave Live', 'Retro synths, lasers and a midnight skyline.', 'Harbor Arena', 'concert', at(6, 20), 1499, 240],
+  ['DEVSUM-27', 'DevSummit 2027', 'Two tracks on platform engineering and AI tooling.', 'Expo Centre, Hall B', 'conference', at(21, 9), 7999, 400],
+  ['DERBY-01', 'City Derby: Reds vs Blues', 'The rivalry match of the season.', 'Riverside Stadium', 'sports', at(10, 18), 899, 1200],
+  ['HAMLET-RX', 'Hamlet, Reimagined', 'A modern-dress staging in the round.', 'The Old Vic Playhouse', 'theatre', at(14, 19), 1250, 180],
+  ['LAUGH-LAB', 'Laugh Lab: New Material Night', 'Five comics testing their sharpest new sets.', 'The Cellar Club', 'comedy', at(3, 21), 499, 60],
+  ['SOLSTICE', 'Solstice Open-Air Festival', 'Three stages, food trucks and sunrise sets.', 'Meadow Park', 'festival', at(45, 12), 3499, 5000],
+  ['JAZZ-ROOF', 'Jazz on the Rooftop', 'An intimate quartet under the stars.', 'Skyline Terrace', 'concert', at(2, 20), 999, 4],
+  ['AI-FORUM', 'Applied AI Forum', 'Case studies from teams shipping AI products.', 'Innovation Hub', 'conference', at(30, 10), 4999, 250],
+  ['MARATHON', 'Harbor City Marathon', 'Spectator grandstand passes at the finish line.', 'Harbor Promenade', 'sports', at(60, 7), 299, 0],
+  ['PHANTOM-S', 'The Phantom Suite', 'An orchestral evening of musical theatre classics.', 'Grand Opera House', 'theatre', at(-3, 19), 2199, 120],
 ] as const;
 
 await migrate();

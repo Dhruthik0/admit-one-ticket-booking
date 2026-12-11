@@ -101,7 +101,7 @@ export function EventForm({ event, onSubmit, onCancel }: EventFormProps) {
         />
       </label>
       <label className="sm:col-span-2">
-        <span className="label">Ticket price ($)</span>
+        <span className="label">Ticket price (₹)</span>
         <input name="price" type="number" min="0" step="0.01" required defaultValue={event?.price} className="field" />
       </label>
       <label className="sm:col-span-2">

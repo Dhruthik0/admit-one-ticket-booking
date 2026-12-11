@@ -1,4 +1,5 @@
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+/** Indian rupees with lakh/crore grouping; paise are shown only when the amount has them. */
+const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', trailingZeroDisplay: 'stripIfInteger' });
 
 export const formatMoney = (amount: number) => money.format(amount);
 

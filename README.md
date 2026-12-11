@@ -30,7 +30,7 @@ It was built test-first as a TDD kata. The backend is a REST API in TypeScript a
 - Register and sign in. Sessions use JWTs, and the app signs you out automatically when a token expires.
 - **What's on:** every upcoming event, soonest first, each shown as a ticket. The colored edge shows the category, and a perforated tear line separates the details from the price stub.
 - **Search and filter:** by name, venue, category, date range and price range. Filters can be combined.
-- **Book, then confirm:** a quantity stepper shows the running total, for example "Book 3 tickets for $75.00". Clicking it opens a **confirmation window** with the event, venue, date, ticket count × price and the total. Nothing is booked until you click **Confirm booking**. The same window then shows your **booking reference**, or, if the booking fails (for example, someone took the last seats), the reason, so you can adjust and try again.
+- **Book, then confirm:** a quantity stepper shows the running total, for example "Book 3 tickets for ₹4,497". Clicking it opens a **confirmation window** with the event, venue, date, ticket count × price and the total. Nothing is booked until you click **Confirm booking**. The same window then shows your **booking reference**, or, if the booking fails (for example, someone took the last seats), the reason, so you can adjust and try again.
 - Booking is disabled, with the reason shown, when an event is **Sold out** or has **Already started**. A "Max 10 per booking" hint appears when you reach the limit.
 - **My bookings:** split into **Upcoming** and **Past and cancelled**, with a total such as "5 tickets for 3 upcoming events". **Cancel booking** opens a confirmation that says how many tickets will be released, and it's offered only while cancellation is still allowed. Cancelled bookings get a "Cancelled" stamp.
 
@@ -161,7 +161,7 @@ All endpoints take and return JSON. Errors always look like `{ "error": "message
 | GET | `/api/bookings/me` | user | The caller's bookings, newest first, with event details |
 | POST | `/api/bookings/:id/cancel` | owner | Cancels and returns the tickets to the event |
 
-Send `Authorization: Bearer <token>` on protected routes. Categories: `concert`, `conference`, `sports`, `theatre`, `comedy`, `festival`, `other`. Dates are ISO 8601 with a time zone, for example `2027-03-05T19:00:00Z`.
+Send `Authorization: Bearer <token>` on protected routes. Categories: `concert`, `conference`, `sports`, `theatre`, `comedy`, `festival`, `other`. Dates are ISO 8601 with a time zone, for example `2027-03-05T19:00:00Z`. Prices are in Indian rupees (INR), and the UI shows them as `₹1,499` or `₹72.50`, with lakh/crore grouping.
 
 Status codes: `400` invalid input, `401` missing or invalid token, `403` not allowed (not an admin, or not your booking), `404` not found, `409` conflicts with the current state (duplicate code, sold out, already started, already cancelled).
 
