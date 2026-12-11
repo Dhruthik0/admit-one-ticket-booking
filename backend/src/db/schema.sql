@@ -49,3 +49,11 @@ CREATE TABLE IF NOT EXISTS bookings (
   cancelled_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS bookings_user_id_idx ON bookings (user_id);
+
+-- Fixed-window rate-limit counters. Kept in Postgres so every API instance
+-- behind the load balancer shares one count per client.
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key          TEXT PRIMARY KEY,
+  window_start TIMESTAMPTZ NOT NULL,
+  hits         INTEGER NOT NULL
+);

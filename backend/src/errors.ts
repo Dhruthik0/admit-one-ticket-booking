@@ -16,6 +16,7 @@ export const unauthorized = (message = 'Authentication required') => new AppErro
 export const forbidden = (message = 'Admin access required') => new AppError(403, message);
 export const notFound = (message: string) => new AppError(404, message);
 export const conflict = (message: string) => new AppError(409, message);
+export const tooManyRequests = (message: string) => new AppError(429, message);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -40,6 +41,10 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   // Postgres "numeric value out of range", e.g. adding seats past the INTEGER limit.
   if (err?.code === '22003') {
     res.status(400).json({ error: 'That number is too large' });
+    return;
+  }
+  if (err?.type === 'entity.too.large') {
+    res.status(413).json({ error: 'Request body is too large' });
     return;
   }
   // Malformed JSON body from express.json().

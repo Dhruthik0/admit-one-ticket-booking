@@ -30,6 +30,21 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
   next();
 };
 
+/**
+ * The user id from a valid bearer token, without touching the database; used to
+ * key per-user rate limits. Returns undefined for missing or invalid tokens,
+ * which `authenticate` then rejects.
+ */
+export function tokenSubject(req: Request): string | undefined {
+  const [scheme, token] = req.headers.authorization?.split(' ') ?? [];
+  if (scheme !== 'Bearer' || !token) return undefined;
+  try {
+    return verifyToken(token).sub;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Must run after `authenticate`. */
 export const requireAdmin: RequestHandler = (req, _res, next) => {
   next(req.user?.role === 'ADMIN' ? undefined : forbidden());
