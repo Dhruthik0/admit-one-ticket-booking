@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import { forbidden, unauthorized } from '../errors.js';
 import { verifyToken, type TokenPayload } from './auth.service.js';
 
@@ -27,4 +27,4 @@ export const requireAdmin: RequestHandler = (req, _res, next) => {
 };
 
 /** The authenticated user's id; only call on routes behind `authenticate`. */
-export const currentUserId = (req: Express.Request & { user?: TokenPayload }) => req.user!.sub;
+export const currentUserId = (req: Request) => req.user!.sub;

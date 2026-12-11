@@ -125,6 +125,17 @@ export async function updateEvent(id: string, changes: EventUpdate): Promise<Eve
   });
 }
 
+export async function addSeats(id: string, seats: number): Promise<Event> {
+  assertEventId(id);
+  const { rows } = await pool.query<Event>(
+    `UPDATE events e SET seats_available = seats_available + $2, updated_at = now()
+     WHERE e.id = $1 RETURNING ${EVENT_COLUMNS}`,
+    [id, seats],
+  );
+  if (!rows[0]) throw notFound('Event not found');
+  return rows[0];
+}
+
 /** Deleting an event also removes its bookings (ON DELETE CASCADE). */
 export async function deleteEvent(id: string): Promise<void> {
   assertEventId(id);

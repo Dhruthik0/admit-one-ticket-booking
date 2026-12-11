@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticate, requireAdmin } from '../auth/auth.middleware.js';
-import { eventSchema, eventUpdateSchema, searchSchema } from './events.schema.js';
+import { addSeatsSchema, eventSchema, eventUpdateSchema, searchSchema } from './events.schema.js';
 import * as events from './events.service.js';
 
 export const eventsRouter = Router();
@@ -30,4 +30,9 @@ eventsRouter.put('/:id', requireAdmin, async (req, res) => {
 eventsRouter.delete('/:id', requireAdmin, async (req, res) => {
   await events.deleteEvent(req.params.id);
   res.status(204).end();
+});
+
+eventsRouter.post('/:id/add-seats', requireAdmin, async (req, res) => {
+  const { seats } = addSeatsSchema.parse(req.body);
+  res.json(await events.addSeats(req.params.id, seats));
 });

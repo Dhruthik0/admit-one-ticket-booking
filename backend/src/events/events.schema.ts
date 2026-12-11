@@ -29,6 +29,10 @@ export const eventUpdateSchema = eventSchema
   .partial()
   .refine((data) => Object.keys(data).length > 0, 'Provide at least one field to update');
 
+export const addSeatsSchema = z.object({
+  seats: z.number({ error: 'seats must be a number' }).int('seats must be a whole number').min(1, 'Add at least 1 seat'),
+});
+
 export type EventInput = z.infer<typeof eventSchema>;
 export type EventUpdate = z.infer<typeof eventUpdateSchema>;
 
