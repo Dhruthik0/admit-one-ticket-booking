@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, type EventFields } from '../api';
 import { EventForm } from '../components/EventForm';
+import { Modal } from '../components/Modal';
 import { CATEGORY_STYLE } from '../lib/categories';
 import { formatDateTime, formatMoney, plural } from '../lib/format';
+import { useTitle } from '../lib/useTitle';
 import { useToast } from '../toast';
 import type { TicketEvent } from '../types';
 
@@ -13,10 +15,12 @@ type Editing = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; event: 
 
 /** Admin console: create, edit, delete events and add seats. */
 export function AdminPage() {
+  useTitle('Manage events');
   const toast = useToast();
   const [events, setEvents] = useState<TicketEvent[]>([]);
   const [editing, setEditing] = useState<Editing>({ mode: 'closed' });
-  const [deleting, setDeleting] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<TicketEvent | null>(null);
+  const [busy, setBusy] = useState(false);
   const [seatsDraft, setSeatsDraft] = useState<Record<string, string>>({});
 
   const load = useCallback(
@@ -32,25 +36,27 @@ export function AdminPage() {
     load();
   }, [load]);
 
-  async function save(fields: EventFields) {
+  async function save(fields: Partial<EventFields>) {
     if (editing.mode === 'edit') {
-      await api.updateEvent(editing.event.id, fields);
-      toast(`Saved changes to ${fields.name}`);
+      const updated = await api.updateEvent(editing.event.id, fields);
+      toast(`Saved changes to ${updated.name}`);
     } else {
-      await api.createEvent(fields);
-      toast(`Created ${fields.name}`);
+      const created = await api.createEvent(fields as EventFields);
+      toast(`Created ${created.name}`);
     }
     setEditing({ mode: 'closed' });
     load();
   }
 
   async function remove(event: TicketEvent) {
+    setBusy(true);
     try {
       await api.deleteEvent(event.id);
       toast(`Deleted ${event.name}`);
     } catch (err) {
       toast((err as Error).message, 'error');
     }
+    setBusy(false);
     setDeleting(null);
     load();
   }
@@ -138,25 +144,31 @@ export function AdminPage() {
                 <button type="button" className="btn-quiet" onClick={() => setEditing({ mode: 'edit', event })}>
                   Edit
                 </button>
-                {deleting === event.id ? (
-                  <>
-                    <button type="button" className="btn-danger" onClick={() => remove(event)}>
-                      Delete for good
-                    </button>
-                    <button type="button" className="btn-quiet" onClick={() => setDeleting(null)}>
-                      Keep
-                    </button>
-                  </>
-                ) : (
-                  <button type="button" className="btn-quiet text-marquee" onClick={() => setDeleting(event.id)}>
-                    Delete
-                  </button>
-                )}
+                <button type="button" className="btn-quiet text-marquee" onClick={() => setDeleting(event)}>
+                  Delete
+                </button>
               </div>
             </li>
           );
         })}
       </ul>
+
+      {deleting && (
+        <Modal title={`Delete ${deleting.name}?`} onClose={() => !busy && setDeleting(null)}>
+          <p className="mt-3 text-ink-soft">
+            This removes the event and every booking made for it. People who booked will no longer see it in My bookings. This
+            can't be undone.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <button type="button" className="btn-danger" disabled={busy} onClick={() => remove(deleting)}>
+              {busy ? 'Deleting…' : 'Delete event'}
+            </button>
+            <button type="button" className="btn-quiet" disabled={busy} onClick={() => setDeleting(null)} autoFocus>
+              Keep event
+            </button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, type SearchFilters } from '../api';
 import { TicketCard } from '../components/TicketCard';
+import { TicketSkeleton } from '../components/TicketSkeleton';
 import { CATEGORY_STYLE } from '../lib/categories';
 import { dayToIso } from '../lib/dates';
 import { plural } from '../lib/format';
-import { useToast } from '../toast';
+import { useTitle } from '../lib/useTitle';
 import { CATEGORIES, type TicketEvent } from '../types';
 
 const EMPTY = { name: '', venue: '', category: '', from: '', to: '', minPrice: '', maxPrice: '' };
@@ -12,14 +13,24 @@ type FormState = typeof EMPTY;
 
 const toFilters = (f: FormState): SearchFilters => ({ ...f, from: dayToIso(f.from), to: dayToIso(f.to, true) });
 const hasFilters = (f: FormState) => Object.values(f).some(Boolean);
+/** Filters tucked inside the "Venue, dates and price" panel. */
+const panelFilterCount = (f: FormState) => [f.venue, f.from, f.to, f.minPrice, f.maxPrice].filter(Boolean).length;
+
+/** Catches mistakes the browser's own input checks can't, before we hit the API. */
+function validate(f: FormState): string {
+  if (f.minPrice && f.maxPrice && Number(f.minPrice) > Number(f.maxPrice)) return 'Min price must not be more than max price.';
+  if (f.from && f.to && f.from > f.to) return 'The "To" date must be on or after the "From" date.';
+  return '';
+}
 
 /** The home page: every upcoming event, with search and filters. */
 export function EventsPage() {
-  const toast = useToast();
+  useTitle("What's on");
   const [form, setForm] = useState<FormState>(EMPTY);
   const [applied, setApplied] = useState<FormState>(EMPTY);
   const [events, setEvents] = useState<TicketEvent[] | null>(null);
   const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
 
   const load = useCallback(async (filters: FormState) => {
     setError('');
@@ -37,24 +48,27 @@ export function EventsPage() {
 
   const set = (key: keyof FormState) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
   const apply = (next: FormState) => {
+    const problem = validate(next);
+    setFormError(problem);
     setForm(next);
-    setApplied(next);
+    if (!problem) setApplied(next);
   };
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    setApplied(form);
+    apply(form);
   }
 
+  /** Errors propagate to the ticket's confirmation dialog; seat counts refresh either way. */
   async function book(event: TicketEvent, tickets: number) {
     try {
-      const booking = await api.book(event.id, tickets);
-      toast(`Booked ${plural(booking.tickets, 'ticket')} for ${event.name}`);
-    } catch (err) {
-      toast((err as Error).message, 'error');
+      return await api.book(event.id, tickets);
+    } finally {
+      load(applied);
     }
-    await load(applied);
   }
+
+  const activePanelFilters = panelFilterCount(applied);
 
   return (
     <div className="space-y-8">
@@ -105,7 +119,12 @@ export function EventsPage() {
         </div>
 
         <details className="group rounded-2xl bg-white/60 px-4 py-3">
-          <summary className="cursor-pointer font-semibold text-ink-soft group-open:text-ink">Venue, dates and price</summary>
+          <summary className="cursor-pointer font-semibold text-ink-soft group-open:text-ink">
+            Venue, dates and price
+            {activePanelFilters > 0 && (
+              <span className="ml-2 rounded-full bg-ultra px-2 py-0.5 text-xs text-white">{activePanelFilters} active</span>
+            )}
+          </summary>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <label>
               <span className="label">Venue</span>
@@ -117,7 +136,7 @@ export function EventsPage() {
             </label>
             <label>
               <span className="label">To</span>
-              <input type="date" className="field" value={form.to} onChange={(e) => set('to')(e.target.value)} />
+              <input type="date" className="field" min={form.from || undefined} value={form.to} onChange={(e) => set('to')(e.target.value)} />
             </label>
             <label>
               <span className="label">Min price ($)</span>
@@ -125,9 +144,14 @@ export function EventsPage() {
             </label>
             <label>
               <span className="label">Max price ($)</span>
-              <input type="number" min="0" className="field" value={form.maxPrice} onChange={(e) => set('maxPrice')(e.target.value)} />
+              <input type="number" min={form.minPrice || '0'} className="field" value={form.maxPrice} onChange={(e) => set('maxPrice')(e.target.value)} />
             </label>
           </div>
+          {formError && (
+            <p role="alert" className="mt-3 text-sm font-semibold text-marquee">
+              {formError}
+            </p>
+          )}
           <div className="mt-4 flex gap-2">
             <button type="submit" className="btn-primary">
               Apply filters
@@ -156,6 +180,8 @@ export function EventsPage() {
           )}
         </div>
       )}
+
+      {events === null && <TicketSkeleton />}
 
       <div className="space-y-5">
         {events?.map((event) => (

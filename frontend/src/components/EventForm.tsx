@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { EventFields } from '../api';
 import { CATEGORY_STYLE } from '../lib/categories';
 import { isoToLocalInput, localInputToIso } from '../lib/dates';
@@ -7,7 +7,8 @@ import { CATEGORIES, type TicketEvent } from '../types';
 interface EventFormProps {
   /** When given, the form edits this event; otherwise it creates a new one. */
   event?: TicketEvent;
-  onSubmit: (fields: EventFields) => Promise<void>;
+  /** Receives every field when creating, but only the changed fields when editing. */
+  onSubmit: (fields: Partial<EventFields>) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -15,24 +16,47 @@ interface EventFormProps {
 export function EventForm({ event, onSubmit, onCancel }: EventFormProps) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const ref = useRef<HTMLFormElement>(null);
+  // Earliest start for a new event: now, captured once when the form opens.
+  const [minStart] = useState(() => isoToLocalInput(new Date().toISOString()));
+
+  // Bring the form into view when it opens, e.g. after clicking Edit far down the list.
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({ block: 'start' });
+    ref.current?.querySelector('input')?.focus({ preventScroll: true });
+  }, []);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const text = (key: string) => String(f.get(key) ?? '');
+    const fields: EventFields = {
+      code: text('code').trim().toUpperCase(),
+      name: text('name').trim(),
+      description: text('description').trim(),
+      venue: text('venue').trim(),
+      category: text('category') as EventFields['category'],
+      startsAt: localInputToIso(text('startsAt')),
+      price: Number(text('price')),
+      seatsAvailable: Number(text('seatsAvailable')),
+    };
+    // When editing, send only what changed: an event that already started can still be renamed
+    // without resubmitting its (now past) date, which the API would reject.
+    const changes = event
+      ? Object.fromEntries(
+          Object.entries(fields).filter(([key, value]) =>
+            key === 'startsAt' ? value !== new Date(event.startsAt).toISOString() : value !== event[key as keyof EventFields],
+          ),
+        )
+      : fields;
+    if (Object.keys(changes).length === 0) {
+      setError('Nothing has changed yet.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
-      await onSubmit({
-        code: text('code'),
-        name: text('name'),
-        description: text('description'),
-        venue: text('venue'),
-        category: text('category') as EventFields['category'],
-        startsAt: localInputToIso(text('startsAt')),
-        price: Number(text('price')),
-        seatsAvailable: Number(text('seatsAvailable')),
-      });
+      await onSubmit(changes);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -41,7 +65,7 @@ export function EventForm({ event, onSubmit, onCancel }: EventFormProps) {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-4 rounded-2xl bg-white p-5 shadow-sm sm:grid-cols-6 sm:p-6">
+    <form ref={ref} onSubmit={submit} className="scroll-mt-24 grid gap-4 rounded-2xl bg-white p-5 shadow-sm sm:grid-cols-6 sm:p-6">
       <h2 className="font-display text-2xl font-bold sm:col-span-6">{event ? `Edit ${event.name}` : 'New event'}</h2>
       <label className="sm:col-span-2">
         <span className="label">Event code</span>
@@ -72,6 +96,7 @@ export function EventForm({ event, onSubmit, onCancel }: EventFormProps) {
           type="datetime-local"
           required
           defaultValue={event && isoToLocalInput(event.startsAt)}
+          min={event ? undefined : minStart}
           className="field"
         />
       </label>

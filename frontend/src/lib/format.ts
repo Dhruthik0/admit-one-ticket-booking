@@ -17,3 +17,6 @@ export function dateParts(iso: string) {
 }
 
 export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+/** Short, human-friendly booking reference shown to users (first block of the UUID). */
+export const bookingRef = (id: string) => id.slice(0, 8).toUpperCase();

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth';
 import { AdminPage } from './pages/AdminPage';
 import { AuthPage } from './pages/AuthPage';
@@ -13,11 +13,18 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 /** Header + page frame for signed-in users; everyone else is sent to sign in. */
 function Shell() {
   const { session, logout } = useAuth();
-  if (!session) return <Navigate to="/login" replace />;
+  const location = useLocation();
+  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   const isAdmin = session.user.role === 'ADMIN';
 
   return (
     <div className="min-h-screen">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-full bg-ink px-4 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-3"
+      >
+        Skip to content
+      </a>
       <header className="sticky top-0 z-40 border-b border-steel-deep bg-steel/90 backdrop-blur">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
           <NavLink to="/" className="mr-auto font-display text-xl font-extrabold sm:mr-0">
@@ -47,7 +54,7 @@ function Shell() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+      <main id="main" tabIndex={-1} className="mx-auto focus:outline-none max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
         <Outlet />
       </main>
     </div>
