@@ -13,6 +13,6 @@ export default defineConfig({
     globalSetup: './tests/globalSetup.ts',
     // Every test file shares one Postgres database, so run files one at a time.
     fileParallelism: false,
-    coverage: { include: ['src/**'], exclude: ['src/server.ts', 'src/db/seed.ts'] },
+    coverage: { include: ['src/**'], exclude: ['src/server.ts', 'src/db/seed.ts', 'src/db/migrate.ts'] },
   },
 });
