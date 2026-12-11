@@ -131,11 +131,11 @@ export function EventsPage() {
               <input className="field" value={form.venue} onChange={(e) => set('venue')(e.target.value)} />
             </label>
             <label>
-              <span className="label">From</span>
+              <span className="label">From (IST)</span>
               <input type="date" className="field" value={form.from} onChange={(e) => set('from')(e.target.value)} />
             </label>
             <label>
-              <span className="label">To</span>
+              <span className="label">To (IST)</span>
               <input type="date" className="field" min={form.from || undefined} value={form.to} onChange={(e) => set('to')(e.target.value)} />
             </label>
             <label>

@@ -90,7 +90,7 @@ export function EventForm({ event, onSubmit, onCancel }: EventFormProps) {
         <input name="venue" required defaultValue={event?.venue} className="field" />
       </label>
       <label className="sm:col-span-2">
-        <span className="label">Date and time</span>
+        <span className="label">Date and time (IST)</span>
         <input
           name="startsAt"
           type="datetime-local"

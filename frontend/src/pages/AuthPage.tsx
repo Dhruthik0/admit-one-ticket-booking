@@ -43,7 +43,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             <span>ONE</span>
           </div>
           <h1 className="mt-10 max-w-md font-display text-4xl font-bold leading-[1.05] sm:text-5xl">
-            Concerts, talks, matches and plays. Book your tickets in two clicks.
+            Concerts, talks, matches and plays across India. Book your tickets in two clicks.
           </h1>
         </div>
         <p className="text-sm text-white/60">Tickets are held the moment you book and can be cancelled until doors open.</p>

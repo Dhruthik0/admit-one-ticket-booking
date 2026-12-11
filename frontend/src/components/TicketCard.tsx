@@ -101,7 +101,7 @@ export function TicketCard({ event, onBook }: TicketCardProps) {
           <span className="font-semibold" style={{ color: category.color }}>
             {category.label}
           </span>
-          <span className="text-ink-soft">{dateParts(event.startsAt).time}</span>
+          <span className="text-ink-soft">{dateParts(event.startsAt).time} IST</span>
           {when && (
             <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${soon ? 'bg-ultra text-white' : 'bg-steel text-ink-soft'}`}>
               {when}
