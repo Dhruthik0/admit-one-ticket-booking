@@ -41,7 +41,7 @@ export function signToken(user: PublicUser): string {
 }
 
 export function verifyToken(token: string): TokenPayload {
-  return jwt.verify(token, config.jwtSecret) as unknown as TokenPayload;
+  return jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] }) as unknown as TokenPayload;
 }
 
 /** Creates a regular user. Admins are only ever created by the seed script. */
