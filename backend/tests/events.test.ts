@@ -64,6 +64,15 @@ describe('Events API', () => {
       expect(res.body.error).toBe('Event code "DUP-1" already exists');
     });
 
+    it('rejects creating an event that starts in the past', async () => {
+      const res = await api()
+        .post('/api/events')
+        .set('Authorization', admin)
+        .send(eventPayload({ startsAt: daysFromNow(-1) }));
+      expect(res.status).toBe(400);
+      expect(res.body.details[0]).toEqual({ field: 'startsAt', message: 'Event date must be in the future' });
+    });
+
     it.each([
       ['unknown category', { category: 'circus' }],
       ['negative price', { price: -1 }],
@@ -105,6 +114,13 @@ describe('Events API', () => {
       const res = await api().put(`/api/events/${id}`).set('Authorization', admin).send({ name: 'New name', price: 10 });
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ name: 'New name', venue: 'Old venue', price: 10 });
+    });
+
+    it('rejects moving an event into the past', async () => {
+      const id = await insertEvent();
+      const res = await api().put(`/api/events/${id}`).set('Authorization', admin).send({ startsAt: daysFromNow(-2) });
+      expect(res.status).toBe(400);
+      expect(res.body.details[0].message).toBe('Event date must be in the future');
     });
 
     it("rejects changing the code to another event's code", async () => {
