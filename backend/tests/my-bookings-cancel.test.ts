@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { pool } from '../src/db/pool.js';
-import { api, daysFromNow, insertEvent, resetDb, signUp } from './helpers.js';
-
-const seatsOf = async (eventId: string) =>
-  (await pool.query('SELECT seats_available FROM events WHERE id = $1', [eventId])).rows[0].seats_available as number;
+import { api, daysFromNow, insertEvent, resetDb, seatsOf, signUp } from './helpers.js';
 
 /** Creates a confirmed booking directly, e.g. for an event that has since started. */
 async function insertBooking(email: string, eventId: string, tickets = 2) {

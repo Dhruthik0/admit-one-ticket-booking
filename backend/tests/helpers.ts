@@ -51,4 +51,8 @@ export async function insertEvent(overrides: Record<string, unknown> = {}) {
 }
 
 export const daysFromNow = inDays;
+
+/** Reads seats straight from the database, to prove failed requests changed nothing. */
+export const seatsOf = async (eventId: string) =>
+  (await pool.query('SELECT seats_available FROM events WHERE id = $1', [eventId])).rows[0].seats_available as number;
 export const closePool = () => pool.end();

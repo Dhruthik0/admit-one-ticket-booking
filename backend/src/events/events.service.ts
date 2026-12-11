@@ -1,5 +1,5 @@
 import { pool } from '../db/pool.js';
-import { conflict, notFound } from '../errors.js';
+import { assertUuid, conflict, notFound } from '../errors.js';
 import type { EventInput, EventSearch, EventUpdate } from './events.schema.js';
 
 export interface Event {
@@ -34,12 +34,7 @@ const COLUMN_FOR: Record<keyof EventInput, string> = {
   seatsAvailable: 'seats_available',
 };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Throws 404 for ids that are not UUIDs, instead of letting Postgres raise a cast error. */
-export function assertEventId(id: string): void {
-  if (!UUID.test(id)) throw notFound('Event not found');
-}
+export const assertEventId = (id: string) => assertUuid(id, 'Event not found');
 
 /** Maps the unique-violation on `events.code` to a readable 409. */
 async function withUniqueCode<T>(code: string | undefined, run: () => Promise<T>): Promise<T> {

@@ -7,7 +7,7 @@ export const bookingsRouter = Router();
 
 bookingsRouter.post('/events/:id/book', authenticate, async (req, res) => {
   const { tickets } = bookTicketsSchema.parse(req.body);
-  res.status(201).json(await bookTickets(currentUserId(req), req.params.id as string, tickets));
+  res.status(201).json(await bookTickets(currentUserId(req), req.params.id, tickets));
 });
 
 bookingsRouter.get('/bookings/me', authenticate, async (req, res) => {
@@ -15,5 +15,5 @@ bookingsRouter.get('/bookings/me', authenticate, async (req, res) => {
 });
 
 bookingsRouter.post('/bookings/:id/cancel', authenticate, async (req, res) => {
-  res.json(await cancelBooking(currentUserId(req), req.params.id as string));
+  res.json(await cancelBooking(currentUserId(req), req.params.id));
 });

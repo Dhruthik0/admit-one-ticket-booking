@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
-import { conflict, forbidden, notFound } from '../errors.js';
+import { assertUuid, conflict, forbidden, notFound } from '../errors.js';
 import { assertEventId } from '../events/events.service.js';
 
 export const bookTicketsSchema = z.object({
@@ -77,15 +77,13 @@ export async function listUserBookings(userId: string): Promise<Booking[]> {
   return rows;
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /**
  * Cancels a confirmed booking owned by the user for an event that has not
  * started, and returns its tickets to the event, in one atomic statement.
  * The `status = 'CONFIRMED'` guard makes double cancellation impossible.
  */
 export async function cancelBooking(userId: string, bookingId: string): Promise<Booking> {
-  if (!UUID.test(bookingId)) throw notFound('Booking not found');
+  assertUuid(bookingId, 'Booking not found');
   const { rowCount } = await pool.query(
     `WITH cancelled AS (
        UPDATE bookings b SET status = 'CANCELLED', cancelled_at = now()
