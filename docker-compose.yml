@@ -1,3 +1,6 @@
+# Development:   docker compose up -d                  -> just PostgreSQL on localhost:5544
+# Full stack:    docker compose --profile app up --build -> nginx load balancer on http://localhost:8080
+#                                                         in front of 3 API replicas, plus demo data
 services:
   db:
     image: postgres:16-alpine
@@ -10,6 +13,50 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticketing -d ticketing"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    profiles: [app]
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://ticketing:ticketing@db:5432/ticketing
+      JWT_SECRET: ${JWT_SECRET:-local-demo-secret-change-me}
+      CORS_ORIGIN: http://localhost:8080
+      TRUST_PROXY: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      replicas: ${API_REPLICAS:-3}
+    stop_grace_period: 15s
+
+  # One-off job: creates the admin, demo user and demo events, then exits.
+  seed:
+    profiles: [app]
+    build: ./backend
+    command: ["node", "dist/db/seed.js"]
+    environment:
+      DATABASE_URL: postgres://ticketing:ticketing@db:5432/ticketing
+      JWT_SECRET: unused-by-seed
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@12345}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  web:
+    profiles: [app]
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   pgdata:
