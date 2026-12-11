@@ -138,11 +138,11 @@ PostgreSQL must be running (`docker compose up -d`).
 
 ```bash
 cd backend
-npm test                  # 77 API tests against the ticketing_test database
+npm test                  # 89 API tests against the ticketing_test database
 npm run test:coverage     # same, with a coverage report
 
 cd ../frontend
-npm test                  # 33 UI and logic tests
+npm test                  # 37 UI and logic tests
 ```
 
 Every API test starts by truncating the test database, so tests are independent and can be run in any order. Test files run one at a time because they share one database.
@@ -159,9 +159,9 @@ All endpoints take and return JSON. Errors always look like `{ "error": "message
 | GET | `/api/events/search` | user | Query: `name`, `venue`, `category`, `from`, `to`, `minPrice`, `maxPrice` |
 | GET | `/api/events/:id` | user | One event |
 | POST | `/api/events` | admin | Create: `{ code, name, description?, venue, category, startsAt, price, seatsAvailable }` |
-| PUT | `/api/events/:id` | admin | Partial update with any of the fields above |
+| PUT | `/api/events/:id` | admin | Partial update with any of the fields above except `seatsAvailable` |
 | DELETE | `/api/events/:id` | admin | `204`; deletes the event's bookings too |
-| POST | `/api/events/:id/add-seats` | admin | `{ "seats": 50 }` |
+| POST | `/api/events/:id/add-seats` | admin | `{ "seats": 50 }`, the only way to change seats after creation |
 | POST | `/api/events/:id/book` | user | `{ "tickets": 2 }` → `201` booking |
 | GET | `/api/bookings/me` | user | The caller's bookings, newest first, with event details |
 | POST | `/api/bookings/:id/cancel` | owner | Cancels and returns the tickets to the event |
@@ -181,8 +181,23 @@ Status codes: `400` invalid input, `401` missing or invalid token, `403` not all
 | **No booking past events** | `starts_at > now()` is part of the same booking statement. The response is `409 This event has already started`. |
 | **Booking record** | `bookings` stores the user, event, number of tickets, `total_price` (calculated in SQL as the price at that moment × tickets, so later price changes don't affect it), `booked_at`, and a `status` of `CONFIRMED` or `CANCELLED`. |
 | **Cancellation: only the owner, only before the event starts, only once** | One statement sets the booking to `CANCELLED` only if it belongs to the caller, is still `CONFIRMED` and its event hasn't started; the same statement returns its tickets to the event. If nothing matched, a follow-up query picks the precise error: `404`, `403`, `409 already cancelled` or `409 event has started`. Tested by sending three cancellation requests at once: the seats come back exactly once. |
+| **Seats can't be overwritten** | `PUT /api/events/:id` rejects `seatsAvailable` (`400 … use add-seats`). Otherwise an admin saving from an out-of-date screen would undo bookings made in the meantime. Seats change only by atomic increments and decrements: booking, cancellation and add-seats. The admin form disables the seats field when editing and points to **Add seats**. |
+| **Numbers stay in range** | Tickets and seats have upper limits, and a seat total that would overflow Postgres `INTEGER` returns `400 That number is too large` instead of a 500 error. Prices with more than 2 decimal places are rejected rather than silently rounded. |
+| **Tokens can't outlive their account or role** | `authenticate` checks that the user still exists (`401 This account no longer exists`) and reads the role from the database, so removing someone's admin role takes effect immediately. |
 | **Event dates are in the future** | Creating an event, or moving one to a new date, with a start time that has already passed is rejected with `400 Event date must be in the future`. |
 | **Admin-only actions** | `authenticate`, then `requireAdmin` middleware. Users can't give themselves the admin role at registration. |
+| **Account input** | Emails are trimmed and lower-cased (`" Alice@X.com"` and `"alice@x.com"` are the same account). Passwords are limited to 72 bytes, the most bcrypt actually checks. |
+
+The concurrency tests are listed in [docs/TEST_REPORT.md](docs/TEST_REPORT.md#concurrency-coverage).
+
+### Known limits
+
+These are deliberately out of scope for this kata:
+- **No login rate limiting:** add a limiter (for example, per IP and per email) before going live.
+- **No idempotency keys:** the UI blocks double-clicks, and a test covers it, but a client that retries after a network timeout could book twice.
+- **Session token in `localStorage`:** this is simple, but a cross-site scripting bug elsewhere could read it. An httpOnly cookie is the stronger option.
+- **Seat capacity can only grow:** admins can add seats but not remove them. Reducing capacity safely needs a rule for what happens to existing bookings.
+- **Deleting an event removes its bookings:** the confirmation dialog warns about this.
 
 ## Project structure
 
@@ -234,6 +249,7 @@ test            → feat(events)      future-only event dates
                 → feat(web)         booking confirmation, bookings sections, polish
 test(web)       → feat(web)         prices in Indian rupees
 test(web)       → feat              India-based: IST dates and times, Indian demo events
+test            → fix               edge cases: lost update on seats, overflow, stale tokens, input limits
 ```
 
 Run `git log --oneline` to see the full history.
@@ -244,9 +260,9 @@ Full report: [docs/TEST_REPORT.md](docs/TEST_REPORT.md)
 
 | Suite | Tests | Result |
 |---|---|---|
-| Backend API | 77 | All passing |
-| Frontend | 33 | All passing |
-| Backend coverage | | 98.4% lines, 89.9% branches |
+| Backend API | 89 | All passing |
+| Frontend | 37 | All passing |
+| Backend coverage | | 98.5% lines, 90.4% branches |
 
 ## My AI Usage
 

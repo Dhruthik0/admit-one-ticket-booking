@@ -4,10 +4,22 @@ Generated on 2026-12-11 by running the suites locally (`npm test` in each packag
 
 | Suite | Files | Tests | Result |
 |---|---|---|---|
-| Backend API (Vitest + Supertest against PostgreSQL 16) | 6 | 77 | All passed |
-| Frontend (Vitest + Testing Library, jsdom) | 6 | 33 | All passed |
+| Backend API (Vitest + Supertest against PostgreSQL 16) | 7 | 89 | All passed |
+| Frontend (Vitest + Testing Library, jsdom) | 7 | 37 | All passed |
 
 The frontend suite was also run with `TZ=UTC` to confirm the IST date handling does not depend on the machine's time zone.
+
+## Concurrency coverage
+
+These API tests fire requests in parallel against the real database:
+
+| Scenario | Guarantee checked |
+|---|---|
+| 12 simultaneous 1-ticket bookings for 5 seats | exactly 5 succeed, 7 get 409, seats end at 0 |
+| 3 simultaneous cancellations of one booking | exactly one succeeds; seats are returned once |
+| Bookings, cancellations and added seats all at once | seats available + tickets held by confirmed bookings = starting seats + seats added |
+| 3 simultaneous creations of the same event code | exactly one 201, two 409 |
+| 3 simultaneous sign-ups with the same email | exactly one 201, two 409 |
 
 ## Backend coverage (`npm run test:coverage`)
 
@@ -15,16 +27,16 @@ The frontend suite was also run with `TZ=UTC` to confirm the IST date handling d
 -------------------|---------|----------|---------|---------|-------------------
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
-All files          |    97.8 |    89.87 |   98.48 |   98.42 |                   
- src               |   91.11 |    72.22 |    92.3 |   94.59 |                   
+All files          |   97.88 |    90.36 |   98.46 |   98.48 |                   
+ src               |   91.66 |       75 |    92.3 |      95 |                   
   config.ts        |      80 |       50 |     100 |     100 | 6-15              
-  errors.ts        |   89.28 |       90 |   88.88 |    90.9 | 45-46             
- src/auth          |    97.5 |    92.85 |     100 |   97.29 |                   
-  auth.service.ts  |   95.65 |    83.33 |     100 |   95.45 | 59                
+  errors.ts        |   90.32 |    91.66 |   88.88 |      92 | 50-51             
+ src/auth          |   97.72 |    93.75 |     100 |    97.5 |                   
+  auth.service.ts  |   95.65 |    83.33 |     100 |   95.45 | 66                
  src/bookings      |     100 |    94.44 |     100 |     100 |                   
-  ...gs.service.ts |     100 |    94.44 |     100 |     100 | 69                
+  ...gs.service.ts |     100 |    94.44 |     100 |     100 | 71                
  src/events        |     100 |    96.55 |     100 |     100 |                   
-  events.schema.ts |     100 |       80 |     100 |     100 | 43                
+  events.schema.ts |     100 |       80 |     100 |     100 | 66                
 -------------------|---------|----------|---------|---------|-------------------
 ```
 
@@ -83,6 +95,21 @@ All files          |    97.8 |    89.87 |   98.48 |   98.42 |
 - ✅ POST /api/events/:id/add-seats › rejects an invalid seat count (5) with 400
 - ✅ POST /api/events/:id/add-seats › returns 404 for an unknown event
 
+**tests/edge-cases.test.ts**
+
+- ✅ Edge cases and race conditions › seat count integrity › does not let PUT overwrite seats (a stale admin screen would undo sales); add-seats is the way
+- ✅ Edge cases and race conditions › seat count integrity › conserves seats under a concurrent mix of bookings, cancellations and added seats
+- ✅ Edge cases and race conditions › seat count integrity › rejects simultaneous creation of two events with the same code: exactly one wins
+- ✅ Edge cases and race conditions › number limits (no 500s) › rejects ticket counts beyond what the database can hold with a 400, not a crash
+- ✅ Edge cases and race conditions › number limits (no 500s) › rejects an oversized add-seats request with a 400
+- ✅ Edge cases and race conditions › number limits (no 500s) › answers a seat total that would overflow with a clear 400, leaving seats unchanged
+- ✅ Edge cases and race conditions › number limits (no 500s) › rejects prices with more than 2 decimal places instead of silently rounding
+- ✅ Edge cases and race conditions › tokens that outlive the account or role › rejects a valid token whose user no longer exists with 401, not a 500
+- ✅ Edge cases and race conditions › tokens that outlive the account or role › applies a role change immediately, without waiting for the token to expire
+- ✅ Edge cases and race conditions › account input handling › trims spaces around an email on register and login
+- ✅ Edge cases and race conditions › account input handling › rejects passwords longer than bcrypt can fully check (72 bytes)
+- ✅ Edge cases and race conditions › account input handling › rejects simultaneous sign-ups with the same email: exactly one succeeds
+
 **tests/search.test.ts**
 
 - ✅ GET /api/events/search › requires authentication
@@ -133,15 +160,6 @@ All files          |    97.8 |    89.87 |   98.48 |   98.42 |
 ### Frontend
 
 
-**src/lib/relative.test.ts**
-
-- ✅ startsIn (IST calendar days) › says "Started" once the start time has passed
-- ✅ startsIn (IST calendar days) › says "Today" for a daytime start later today and "Tonight" from 5 PM
-- ✅ startsIn (IST calendar days) › says "Tomorrow" for the next calendar day, even if under 24 hours away
-- ✅ startsIn (IST calendar days) › uses the Indian calendar day, not UTC: 2 AM IST on the 5th is still "Tomorrow"
-- ✅ startsIn (IST calendar days) › counts calendar days for the next few weeks
-- ✅ startsIn (IST calendar days) › stays quiet for events more than a month away
-
 **src/lib/availability.test.ts**
 
 - ✅ bookingAvailability › is open for an upcoming event with seats
@@ -158,6 +176,15 @@ All files          |    97.8 |    89.87 |   98.48 |   98.42 |
 - ✅ IST date helpers › fills a date-time input with the IST wall-clock time
 - ✅ IST date helpers › turns a date filter into the start or end of that day in IST
 
+**src/lib/relative.test.ts**
+
+- ✅ startsIn (IST calendar days) › says "Started" once the start time has passed
+- ✅ startsIn (IST calendar days) › says "Today" for a daytime start later today and "Tonight" from 5 PM
+- ✅ startsIn (IST calendar days) › says "Tomorrow" for the next calendar day, even if under 24 hours away
+- ✅ startsIn (IST calendar days) › uses the Indian calendar day, not UTC: 2 AM IST on the 5th is still "Tomorrow"
+- ✅ startsIn (IST calendar days) › counts calendar days for the next few weeks
+- ✅ startsIn (IST calendar days) › stays quiet for events more than a month away
+
 **src/lib/format.test.ts**
 
 - ✅ formatMoney › shows rupees without paise for whole amounts
@@ -169,7 +196,12 @@ All files          |    97.8 |    89.87 |   98.48 |   98.42 |
 **src/components/TicketCard.test.tsx**
 
 - ✅ TicketCard › shows the event details, price and how soon it starts
-- ✅ TicketCard › asks for confirmation with a full summary before booking anything
+
+**src/components/EventForm.test.tsx**
+
+- ✅ EventForm (editing) › sends only the fields that changed
+- ✅ EventForm (editing) › does not allow editing seats directly, pointing to Add seats instead
+- ✅ EventForm (editing) › says so when nothing has changed
 
 **src/pages/BookingsPage.test.tsx**
 
@@ -179,7 +211,9 @@ All files          |    97.8 |    89.87 |   98.48 |   98.42 |
 
 **src/components/TicketCard.test.tsx**
 
+- ✅ TicketCard › asks for confirmation with a full summary before booking anything
 - ✅ TicketCard › books only after the user confirms, then shows the booking reference
+- ✅ TicketCard › books once even if Confirm is double-clicked
 - ✅ TicketCard › lets the user back out of the confirmation without booking
 - ✅ TicketCard › keeps the confirmation open and explains the problem when booking fails
 - ✅ TicketCard › never lets the quantity go above the seats left or below 1
