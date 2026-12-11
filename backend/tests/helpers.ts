@@ -31,7 +31,7 @@ export function eventPayload(overrides: Record<string, unknown> = {}) {
     name: 'Neon Nights Live',
     description: 'An evening of synthwave.',
     venue: 'Harbor Arena',
-    category: 'CONCERT',
+    category: 'concert',
     startsAt: inDays(10),
     price: 49.99,
     seatsAvailable: 100,

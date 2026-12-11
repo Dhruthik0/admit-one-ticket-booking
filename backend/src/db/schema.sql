@@ -6,7 +6,7 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
-  CREATE TYPE event_category AS ENUM ('CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE', 'COMEDY', 'FESTIVAL', 'OTHER');
+  CREATE TYPE event_category AS ENUM ('concert', 'conference', 'sports', 'theatre', 'comedy', 'festival', 'other');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
