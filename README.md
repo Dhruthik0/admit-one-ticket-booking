@@ -146,13 +146,13 @@ cd frontend && npm run build && npm run preview
 ## Production setup: load balancer, rate limiting, hardening
 
 ```
-                         ┌──────────────────────────── nginx (:8080) ────────────────────────────┐
-  browser ──HTTP──────▶  │ serves the built React app, security headers, gzip, asset caching       │
-                         │ /api/* ── round-robin ──▶  api-1   api-2   api-3   (Node, stateless)    │
-                         └────────────────────────────────────┬────────────────────────────────────┘
-                                                              ▼
-                                              PostgreSQL: events, bookings, users,
-                                              rate-limit counters, schema lock
+                         ┌─────────────────────────── nginx (:8080) ────────────────────────────┐
+  browser ──HTTP──────▶  │ serves the built React app, security headers, gzip, asset caching    │
+                         │ /api/* ── round-robin ──▶  api-1   api-2   api-3   (Node, stateless) │
+                         └───────────────────────────────────┬──────────────────────────────────┘
+                                                             ▼
+                                               PostgreSQL: events, bookings, users,
+                                               rate-limit counters, schema lock
 ```
 
 **Why the replicas can share load safely:** the API keeps no state in memory. Every guarantee lives in PostgreSQL:
