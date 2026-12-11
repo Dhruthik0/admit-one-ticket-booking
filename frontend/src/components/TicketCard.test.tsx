@@ -43,7 +43,7 @@ describe('TicketCard', () => {
     renderCard(upcoming);
     expect(screen.getByRole('heading', { name: 'Neon Nights' })).toBeInTheDocument();
     expect(screen.getByText('Harbor Arena')).toBeInTheDocument();
-    expect(screen.getByText('$25.00')).toBeInTheDocument();
+    expect(screen.getByText('₹25')).toBeInTheDocument();
     expect(screen.getByText('Only 4 seats left')).toBeInTheDocument();
     expect(screen.getByText('In 5 days')).toBeInTheDocument();
   });
@@ -52,13 +52,13 @@ describe('TicketCard', () => {
     const onBook = vi.fn();
     renderCard(upcoming, onBook);
     await addTickets(2);
-    await userEvent.click(screen.getByRole('button', { name: 'Book 3 tickets for $75.00' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Book 3 tickets for ₹75' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Confirm your booking' });
     expect(within(dialog).getByText('Neon Nights')).toBeInTheDocument();
     expect(within(dialog).getByText('Harbor Arena')).toBeInTheDocument();
-    expect(within(dialog).getByText('3 × $25.00')).toBeInTheDocument();
-    expect(within(dialog).getByText('$75.00')).toBeInTheDocument();
+    expect(within(dialog).getByText('3 × ₹25')).toBeInTheDocument();
+    expect(within(dialog).getByText('₹75')).toBeInTheDocument();
     expect(onBook).not.toHaveBeenCalled();
   });
 
