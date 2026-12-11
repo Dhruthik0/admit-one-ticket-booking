@@ -17,7 +17,9 @@ export const eventSchema = z.object({
   description: z.string().trim().max(2000).default(''),
   venue: z.string().trim().min(1, 'Venue is required').max(150),
   category: z.enum(CATEGORIES),
-  startsAt: z.iso.datetime({ offset: true, message: 'startsAt must be an ISO 8601 date-time' }),
+  startsAt: z.iso
+    .datetime({ offset: true, message: 'startsAt must be an ISO 8601 date-time' })
+    .refine((iso) => new Date(iso) > new Date(), 'Event date must be in the future'),
   price: z.number().min(0, 'Price cannot be negative').max(1_000_000),
   seatsAvailable: z.number().int('Seats must be a whole number').min(0, 'Seats cannot be negative'),
 });
