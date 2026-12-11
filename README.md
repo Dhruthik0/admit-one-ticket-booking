@@ -1,6 +1,6 @@
 # Admit One: event ticket booking system
 
-A full-stack event ticketing app. People browse upcoming concerts, conferences, matches and plays. They can search and filter events, book tickets and cancel bookings until doors open. Admins create, edit and delete events and add seats.
+A full-stack event ticketing app for India. People browse upcoming concerts, conferences, matches and plays in Indian cities. They can search and filter events, book tickets and cancel bookings until doors open. Admins create, edit and delete events and add seats.
 
 It was built test-first as a TDD kata. The backend is a REST API in TypeScript and Express on PostgreSQL. The frontend is a React single-page app styled with Tailwind CSS.
 
@@ -25,6 +25,11 @@ It was built test-first as a TDD kata. The backend is a REST API in TypeScript a
 ---
 
 ## Features
+
+**Built for India**
+- **Rupees:** prices are in Indian rupees, with Indian digit grouping (`₹1,499`, `₹1,50,000`). Paise are shown only when an amount has them (`₹72.50`).
+- **IST everywhere:** every date and time is shown and entered in **India Standard Time** (Asia/Kolkata), in Indian format, for example "Tue, 14 Dec, 9:00 pm IST". This holds whatever time zone the viewer's device is in. Admin date entry, date filters and countdown labels ("Tomorrow") all use IST calendar days.
+- **Demo data:** made-up events at real Indian venues in Mumbai, Delhi, Bengaluru, Hyderabad, Jaipur, Goa and Kolkata.
 
 **Everyone (signed in)**
 - Register and sign in. Sessions use JWTs, and the app signs you out automatically when a token expires.
@@ -137,7 +142,7 @@ npm test                  # 77 API tests against the ticketing_test database
 npm run test:coverage     # same, with a coverage report
 
 cd ../frontend
-npm test                  # 24 UI and logic tests
+npm test                  # 33 UI and logic tests
 ```
 
 Every API test starts by truncating the test database, so tests are independent and can be run in any order. Test files run one at a time because they share one database.
@@ -161,7 +166,7 @@ All endpoints take and return JSON. Errors always look like `{ "error": "message
 | GET | `/api/bookings/me` | user | The caller's bookings, newest first, with event details |
 | POST | `/api/bookings/:id/cancel` | owner | Cancels and returns the tickets to the event |
 
-Send `Authorization: Bearer <token>` on protected routes. Categories: `concert`, `conference`, `sports`, `theatre`, `comedy`, `festival`, `other`. Dates are ISO 8601 with a time zone, for example `2027-03-05T19:00:00Z`. Prices are in Indian rupees (INR), and the UI shows them as `₹1,499` or `₹72.50`, with lakh/crore grouping.
+Send `Authorization: Bearer <token>` on protected routes. Categories: `concert`, `conference`, `sports`, `theatre`, `comedy`, `festival`, `other`. Dates are ISO 8601 with a time zone, for example `2027-03-05T19:00:00+05:30` (7 PM IST). Prices are in Indian rupees (INR), and the UI shows them as `₹1,499` or `₹72.50`, with lakh/crore grouping.
 
 Status codes: `400` invalid input, `401` missing or invalid token, `403` not allowed (not an admin, or not your booking), `404` not found, `409` conflicts with the current state (duplicate code, sold out, already started, already cancelled).
 
@@ -200,7 +205,7 @@ Status codes: `400` invalid input, `401` missing or invalid token, `403` not all
 │       ├── api.ts              Typed API client, session storage
 │       ├── auth.tsx            Sign-in state shared across the app (AuthContext)
 │       ├── toast.tsx           Status messages
-│       ├── lib/                Booking availability rules, countdown labels, formatting, dates, category colors
+│       ├── lib/                Booking availability rules, IST date helpers, countdown labels, INR formatting, category colors
 │       ├── components/         Ticket, TicketCard, Modal, EventForm, TicketSkeleton (+ tests)
 │       └── pages/              Sign in/register, What's on, My bookings, Manage events
 └── docs/
@@ -227,6 +232,8 @@ refactor        shared UUID guard and test helpers
 test(web)       → feat(web)         ticket card availability and booking stepper
 test            → feat(events)      future-only event dates
                 → feat(web)         booking confirmation, bookings sections, polish
+test(web)       → feat(web)         prices in Indian rupees
+test(web)       → feat              India-based: IST dates and times, Indian demo events
 ```
 
 Run `git log --oneline` to see the full history.
@@ -238,7 +245,7 @@ Full report: [docs/TEST_REPORT.md](docs/TEST_REPORT.md)
 | Suite | Tests | Result |
 |---|---|---|
 | Backend API | 77 | All passing |
-| Frontend | 24 | All passing |
+| Frontend | 33 | All passing |
 | Backend coverage | | 98.4% lines, 89.9% branches |
 
 ## My AI Usage

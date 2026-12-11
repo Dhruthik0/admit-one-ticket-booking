@@ -5,7 +5,9 @@ Generated on 2026-12-11 by running the suites locally (`npm test` in each packag
 | Suite | Files | Tests | Result |
 |---|---|---|---|
 | Backend API (Vitest + Supertest against PostgreSQL 16) | 6 | 77 | All passed |
-| Frontend (Vitest + Testing Library, jsdom) | 4 | 24 | All passed |
+| Frontend (Vitest + Testing Library, jsdom) | 6 | 33 | All passed |
+
+The frontend suite was also run with `TZ=UTC` to confirm the IST date handling does not depend on the machine's time zone.
 
 ## Backend coverage (`npm run test:coverage`)
 
@@ -133,11 +135,12 @@ All files          |    97.8 |    89.87 |   98.48 |   98.42 |
 
 **src/lib/relative.test.ts**
 
-- ✅ startsIn › says "Started" once the start time has passed
-- ✅ startsIn › says "Today" for a daytime start later today and "Tonight" from 5 PM
-- ✅ startsIn › says "Tomorrow" for the next calendar day, even if under 24 hours away
-- ✅ startsIn › counts calendar days for the next few weeks
-- ✅ startsIn › stays quiet for events more than a month away
+- ✅ startsIn (IST calendar days) › says "Started" once the start time has passed
+- ✅ startsIn (IST calendar days) › says "Today" for a daytime start later today and "Tonight" from 5 PM
+- ✅ startsIn (IST calendar days) › says "Tomorrow" for the next calendar day, even if under 24 hours away
+- ✅ startsIn (IST calendar days) › uses the Indian calendar day, not UTC: 2 AM IST on the 5th is still "Tomorrow"
+- ✅ startsIn (IST calendar days) › counts calendar days for the next few weeks
+- ✅ startsIn (IST calendar days) › stays quiet for events more than a month away
 
 **src/lib/availability.test.ts**
 
@@ -149,9 +152,24 @@ All files          |    97.8 |    89.87 |   98.48 |   98.42 |
 - ✅ canCancel › does not allow cancelling twice
 - ✅ canCancel › does not allow cancelling after the event started
 
+**src/lib/dates.test.ts**
+
+- ✅ IST date helpers › reads a date-time input as India Standard Time
+- ✅ IST date helpers › fills a date-time input with the IST wall-clock time
+- ✅ IST date helpers › turns a date filter into the start or end of that day in IST
+
+**src/lib/format.test.ts**
+
+- ✅ formatMoney › shows rupees without paise for whole amounts
+- ✅ formatMoney › keeps two decimal places when there are paise
+- ✅ formatMoney › groups digits the Indian way (lakhs and crores)
+- ✅ formatDateTime › shows Indian-style dates in IST with the zone labelled
+- ✅ dateParts › uses the IST calendar day for the ticket date block
+
 **src/components/TicketCard.test.tsx**
 
 - ✅ TicketCard › shows the event details, price and how soon it starts
+- ✅ TicketCard › asks for confirmation with a full summary before booking anything
 
 **src/pages/BookingsPage.test.tsx**
 
@@ -161,7 +179,6 @@ All files          |    97.8 |    89.87 |   98.48 |   98.42 |
 
 **src/components/TicketCard.test.tsx**
 
-- ✅ TicketCard › asks for confirmation with a full summary before booking anything
 - ✅ TicketCard › books only after the user confirms, then shows the booking reference
 - ✅ TicketCard › lets the user back out of the confirmation without booking
 - ✅ TicketCard › keeps the confirmation open and explains the problem when booking fails
