@@ -21,14 +21,21 @@ export interface TokenPayload {
   role: Role;
 }
 
+/** Emails are trimmed and lower-cased so " Alice@X.com" and "alice@x.com" are one account. */
+const email = z.string().trim().toLowerCase().pipe(z.email('A valid email is required'));
+
 export const registerSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100),
-  email: z.email('A valid email is required').transform((e) => e.toLowerCase()),
-  password: z.string().min(8, 'Password must be at least 8 characters').max(128),
+  email,
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    // bcrypt ignores everything after 72 bytes, so longer passwords would not be fully checked.
+    .refine((p) => new TextEncoder().encode(p).length <= 72, 'Password must be at most 72 characters'),
 });
 
 export const loginSchema = z.object({
-  email: z.email().transform((e) => e.toLowerCase()),
+  email,
   password: z.string().min(1),
 });
 

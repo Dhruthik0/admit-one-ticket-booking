@@ -88,6 +88,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 type={showPassword ? 'text' : 'password'}
                 required
                 minLength={isLogin ? undefined : 8}
+                maxLength={isLogin ? undefined : 72}
                 autoComplete={isLogin ? 'current-password' : 'new-password'}
                 className="field pr-20"
               />
@@ -100,7 +101,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 {showPassword ? 'Hide' : 'Show'}
               </button>
             </div>
-            {!isLogin && <span className="mt-1.5 block text-sm text-ink-soft">At least 8 characters.</span>}
+            {!isLogin && <span className="mt-1.5 block text-sm text-ink-soft">8 to 72 characters.</span>}
           </div>
 
           {error && (

@@ -37,6 +37,11 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     });
     return;
   }
+  // Postgres "numeric value out of range", e.g. adding seats past the INTEGER limit.
+  if (err?.code === '22003') {
+    res.status(400).json({ error: 'That number is too large' });
+    return;
+  }
   // Malformed JSON body from express.json().
   if (err?.type === 'entity.parse.failed') {
     res.status(400).json({ error: 'Request body is not valid JSON' });

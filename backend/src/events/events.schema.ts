@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+/** Generous real-world cap that also keeps sums far from Postgres INTEGER overflow. */
+const MAX_SEATS_PER_CHANGE = 1_000_000;
+
 export const CATEGORIES = ['concert', 'conference', 'sports', 'theatre', 'comedy', 'festival', 'other'] as const;
 
 /** Codes are compared case-insensitively, so we store them trimmed and upper-cased. */
@@ -20,19 +23,39 @@ export const eventSchema = z.object({
   startsAt: z.iso
     .datetime({ offset: true, message: 'startsAt must be an ISO 8601 date-time' })
     .refine((iso) => new Date(iso) > new Date(), 'Event date must be in the future'),
-  price: z.number().min(0, 'Price cannot be negative').max(1_000_000),
-  seatsAvailable: z.number().int('Seats must be a whole number').min(0, 'Seats cannot be negative'),
+  price: z
+    .number()
+    .min(0, 'Price cannot be negative')
+    .max(1_000_000)
+    .multipleOf(0.01, 'Price can have at most 2 decimal places'),
+  seatsAvailable: z
+    .number()
+    .int('Seats must be a whole number')
+    .min(0, 'Seats cannot be negative')
+    .max(MAX_SEATS_PER_CHANGE, 'Seats cannot exceed 1,000,000'),
 });
 
-/** For PUT: any subset of fields, but at least one. */
+/**
+ * For PUT: any subset of fields, but at least one. Seats are deliberately not
+ * settable here: an absolute value from a stale admin screen would silently undo
+ * bookings made in the meantime (a lost update). Seats change only through
+ * atomic increments (add-seats) and decrements (booking).
+ */
 export const eventUpdateSchema = eventSchema
-  .omit({ description: true })
+  .omit({ description: true, seatsAvailable: true })
   .extend({ description: z.string().trim().max(2000) })
   .partial()
+  .extend({
+    seatsAvailable: z.never({ error: 'Seats cannot be set on update; use POST /api/events/:id/add-seats' }).optional(),
+  })
   .refine((data) => Object.keys(data).length > 0, 'Provide at least one field to update');
 
 export const addSeatsSchema = z.object({
-  seats: z.number({ error: 'seats must be a number' }).int('seats must be a whole number').min(1, 'Add at least 1 seat'),
+  seats: z
+    .number({ error: 'seats must be a number' })
+    .int('seats must be a whole number')
+    .min(1, 'Add at least 1 seat')
+    .max(MAX_SEATS_PER_CHANGE, 'You can add at most 1,000,000 seats at a time'),
 });
 
 export type EventInput = z.infer<typeof eventSchema>;

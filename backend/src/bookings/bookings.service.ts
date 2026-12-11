@@ -7,7 +7,9 @@ export const bookTicketsSchema = z.object({
   tickets: z
     .number({ error: 'tickets must be a number' })
     .int('tickets must be a whole number')
-    .min(1, 'You must book at least 1 ticket'),
+    .min(1, 'You must book at least 1 ticket')
+    // Postgres INTEGER limit; anything above can never fit an event anyway.
+    .max(2_147_483_647, 'tickets is too large'),
 });
 
 export interface Booking {

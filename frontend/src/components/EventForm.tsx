@@ -42,10 +42,15 @@ export function EventForm({ event, onSubmit, onCancel }: EventFormProps) {
     };
     // When editing, send only what changed: an event that already started can still be renamed
     // without resubmitting its (now past) date, which the API would reject.
+    // Seats are never sent on edit: the API only changes them atomically via Add seats.
     const changes = event
       ? Object.fromEntries(
           Object.entries(fields).filter(([key, value]) =>
-            key === 'startsAt' ? value !== new Date(event.startsAt).toISOString() : value !== event[key as keyof EventFields],
+            key === 'seatsAvailable'
+              ? false
+              : key === 'startsAt'
+                ? value !== new Date(event.startsAt).toISOString()
+                : value !== event[key as keyof EventFields],
           ),
         )
       : fields;
@@ -102,12 +107,31 @@ export function EventForm({ event, onSubmit, onCancel }: EventFormProps) {
       </label>
       <label className="sm:col-span-2">
         <span className="label">Ticket price (₹)</span>
-        <input name="price" type="number" min="0" step="0.01" required defaultValue={event?.price} className="field" />
+        <input name="price" type="number" min="0" max="1000000" step="0.01" required defaultValue={event?.price} className="field" />
       </label>
-      <label className="sm:col-span-2">
-        <span className="label">Seats available</span>
-        <input name="seatsAvailable" type="number" min="0" step="1" required defaultValue={event?.seatsAvailable} className="field" />
-      </label>
+      <div className="sm:col-span-2">
+        <label htmlFor="event-seats" className="label">
+          Seats available
+        </label>
+        <input
+          id="event-seats"
+          name="seatsAvailable"
+          type="number"
+          min="0"
+          max="1000000"
+          step="1"
+          required
+          disabled={Boolean(event)}
+          aria-describedby={event ? 'event-seats-hint' : undefined}
+          defaultValue={event?.seatsAvailable}
+          className="field disabled:bg-steel disabled:text-ink-soft"
+        />
+        {event && (
+          <p id="event-seats-hint" className="mt-1.5 text-sm text-ink-soft">
+            Use Add seats in the list to release more.
+          </p>
+        )}
+      </div>
       <label className="sm:col-span-6">
         <span className="label">Description</span>
         <textarea name="description" rows={2} defaultValue={event?.description} className="field" />

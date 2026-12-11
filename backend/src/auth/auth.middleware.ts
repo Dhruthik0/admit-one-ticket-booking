@@ -1,6 +1,7 @@
 import type { Request, RequestHandler } from 'express';
+import { pool } from '../db/pool.js';
 import { forbidden, unauthorized } from '../errors.js';
-import { verifyToken, type TokenPayload } from './auth.service.js';
+import { verifyToken, type Role, type TokenPayload } from './auth.service.js';
 
 declare module 'express-serve-static-core' {
   interface Request {
@@ -9,16 +10,24 @@ declare module 'express-serve-static-core' {
   }
 }
 
-/** Requires a valid `Authorization: Bearer <jwt>` header. */
-export const authenticate: RequestHandler = (req, _res, next) => {
+/**
+ * Requires a valid `Authorization: Bearer <jwt>` header and an account that still
+ * exists. The role is read from the database, not the token, so a removed admin
+ * loses access immediately instead of when the token expires.
+ */
+export const authenticate: RequestHandler = async (req, _res, next) => {
   const [scheme, token] = req.headers.authorization?.split(' ') ?? [];
   if (scheme !== 'Bearer' || !token) return next(unauthorized());
+  let payload: TokenPayload;
   try {
-    req.user = verifyToken(token);
-    next();
+    payload = verifyToken(token);
   } catch {
-    next(unauthorized('Invalid or expired token'));
+    return next(unauthorized('Invalid or expired token'));
   }
+  const { rows } = await pool.query<{ role: Role }>('SELECT role FROM users WHERE id = $1', [payload.sub]);
+  if (!rows[0]) return next(unauthorized('This account no longer exists'));
+  req.user = { sub: payload.sub, role: rows[0].role };
+  next();
 };
 
 /** Must run after `authenticate`. */
