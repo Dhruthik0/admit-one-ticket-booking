@@ -1,111 +1,96 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+@import 'tailwindcss';
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+@theme {
+  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+  --color-steel: #e6e9f3;
+  --color-steel-deep: #cfd4e6;
+  --color-ink: #171a2f;
+  --color-ink-soft: #565c78;
+  --color-ultra: #3a2beb;
+  --color-ultra-deep: #2a1db8;
+  --color-marquee: #e0245e;
+  --color-mint: #138a5e;
 }
 
 body {
-  margin: 0;
+  @apply bg-steel font-sans text-ink antialiased;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+:focus-visible {
+  outline: 3px solid var(--color-ultra);
+  outline-offset: 2px;
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
+/* ---------- Ticket shell ---------- */
+.ticket {
+  --notch: 14px;
+  background: white;
+  border-radius: 18px;
+  border-left: 8px solid var(--edge);
+  box-shadow: 0 1px 0 var(--color-steel-deep), 0 12px 28px -18px rgb(23 26 47 / 0.45);
+}
+
+/* The tear line: dashed rule with a punched notch at each end. */
+.perforation {
+  position: relative;
+  border-top: 2px dashed var(--color-steel-deep);
+  margin: 0 var(--notch);
+}
+.perforation::before,
+.perforation::after {
+  content: '';
+  position: absolute;
+  width: calc(var(--notch) * 2);
+  height: calc(var(--notch) * 2);
+  border-radius: 50%;
+  background: var(--color-steel);
+  top: calc(var(--notch) * -1 - 1px);
+}
+.perforation::before { left: calc(var(--notch) * -2 - 8px); }
+.perforation::after { right: calc(var(--notch) * -2); }
+
+@media (min-width: 640px) {
+  .perforation {
+    border-top: 0;
+    border-left: 2px dashed var(--color-steel-deep);
+    margin: var(--notch) 0;
   }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
+  .perforation::before,
+  .perforation::after {
+    left: calc(var(--notch) * -1 - 1px);
+    right: auto;
   }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+  .perforation::before { top: calc(var(--notch) * -2); }
+  .perforation::after { top: auto; bottom: calc(var(--notch) * -2); }
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+/* ---------- Controls ---------- */
+.btn-primary {
+  @apply rounded-full bg-ultra px-5 py-2.5 font-semibold text-white transition-colors hover:bg-ultra-deep disabled:cursor-not-allowed disabled:bg-steel-deep disabled:text-ink-soft;
+}
+.btn-quiet {
+  @apply rounded-full px-4 py-2 font-semibold text-ink-soft transition-colors hover:bg-steel hover:text-ink disabled:opacity-50;
+}
+.btn-danger {
+  @apply rounded-full bg-marquee px-4 py-2 font-semibold text-white transition-colors hover:brightness-95;
+}
+.stepper {
+  @apply grid size-9 place-items-center rounded-full bg-white text-lg font-bold text-ink shadow-sm disabled:opacity-40;
+}
+.field {
+  @apply w-full rounded-xl border border-steel-deep bg-white px-3.5 py-2.5 text-ink placeholder:text-ink-soft/70 focus:border-ultra focus:outline-none;
+}
+.label {
+  @apply mb-1.5 block text-sm font-semibold text-ink;
+}
+
+/* A rubber-stamp mark for cancelled bookings. */
+.stamp {
+  @apply inline-block rotate-[-8deg] rounded-md border-2 px-2 py-0.5 font-display text-sm font-extrabold;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }
