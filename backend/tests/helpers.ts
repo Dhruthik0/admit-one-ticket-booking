@@ -1,12 +1,14 @@
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { pool } from '../src/db/pool.js';
+import { NO_LIMITS } from '../src/rate-limit.js';
 
-export const api = () => request(createApp());
+/** The app with rate limits off, so feature tests can make as many requests as they need. */
+export const api = () => request(createApp({ limits: NO_LIMITS }));
 
 /** Wipes all rows so each test starts from a clean database. */
 export async function resetDb() {
-  await pool.query('TRUNCATE bookings, events, users RESTART IDENTITY CASCADE');
+  await pool.query('TRUNCATE bookings, events, users, rate_limits RESTART IDENTITY CASCADE');
 }
 
 let userCounter = 0;
