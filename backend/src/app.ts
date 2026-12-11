@@ -1,5 +1,6 @@
 import cors from 'cors';
 import express from 'express';
+import { authRouter } from './auth/auth.routes.js';
 import { config } from './config.js';
 import { errorHandler, notFound } from './errors.js';
 
@@ -12,6 +13,8 @@ export function createApp() {
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+
+  app.use('/api/auth', authRouter);
 
   app.use((_req, _res, next) => next(notFound('Route not found')));
   app.use(errorHandler);
