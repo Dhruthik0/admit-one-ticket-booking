@@ -14,6 +14,7 @@ It was built test-first as a TDD kata. The backend is a REST API in TypeScript a
 - [Screenshots](#screenshots)
 - [Tech stack](#tech-stack)
 - [Run it locally](#run-it-locally)
+- [Production setup: load balancer, rate limiting, hardening](#production-setup-load-balancer-rate-limiting-hardening)
 - [Running the tests](#running-the-tests)
 - [API reference](#api-reference)
 - [Business rules and how they are enforced](#business-rules-and-how-they-are-enforced)
@@ -81,6 +82,16 @@ It was built test-first as a TDD kata. The backend is a REST API in TypeScript a
 
 ## Run it locally
 
+### Quick start: everything in Docker (one command)
+
+```bash
+docker compose --profile app up --build
+```
+
+This starts PostgreSQL, **3 API replicas** behind an **nginx load balancer**, and a one-off job that loads the demo data. Open **http://localhost:8080** and sign in with the demo accounts below. `API_REPLICAS=5 docker compose --profile app up --build` runs more replicas.
+
+The steps below are for developing with hot reload.
+
 ### Prerequisites
 
 - **Node.js 20 or newer** (developed on Node 24)
@@ -125,12 +136,69 @@ Open http://localhost:5173 and sign in:
 
 Or create your own account. New accounts are always regular users; the admin login comes from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env`. Change those defaults, and `JWT_SECRET`, anywhere other than your own machine.
 
-### Production build
+### Production build without Docker
 
 ```bash
 cd backend  && npm run build && npm start      # serves the API from dist/
 cd frontend && npm run build && npm run preview
 ```
+
+## Production setup: load balancer, rate limiting, hardening
+
+```
+                         ┌──────────────────────────── nginx (:8080) ────────────────────────────┐
+  browser ──HTTP──────▶  │ serves the built React app, security headers, gzip, asset caching       │
+                         │ /api/* ── round-robin ──▶  api-1   api-2   api-3   (Node, stateless)    │
+                         └────────────────────────────────────┬────────────────────────────────────┘
+                                                              ▼
+                                              PostgreSQL: events, bookings, users,
+                                              rate-limit counters, schema lock
+```
+
+**Why the replicas can share load safely:** the API keeps no state in memory. Every guarantee lives in PostgreSQL:
+- seat counts use atomic conditional updates
+- event codes and emails use unique constraints
+- rate-limit counters use atomic upserts
+- schema setup at startup uses an advisory lock
+
+So it doesn't matter which replica handles a request. `scripts/load-test.mjs` proves it through the load balancer.
+
+### Load balancer (nginx)
+
+- **Round-robin across replicas:** nginx spreads requests across the API replicas. It re-resolves Docker's DNS every 10 s, so replicas that are added or restarted are picked up without restarting nginx.
+- **Failover:** if a replica is down, nginx retries the request on another one. POST requests are never retried, so the load balancer can't submit a booking twice.
+- **Real client IPs:** nginx passes the client's IP in `X-Forwarded-For`. The API trusts exactly one proxy hop (`TRUST_PROXY=1`), so clients can't fake their IP to dodge rate limits. Trust is off when there's no proxy.
+- **Security headers:** Content-Security-Policy, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, Referrer-Policy and Permissions-Policy. The nginx version is hidden.
+- **Serving the app:** gzip compression, long-lived caching for the fingerprinted asset files, a fallback to `index.html` for app routes, and a 16 kB request size cap.
+
+### Rate limiting
+
+Counters are stored in PostgreSQL, one atomic upsert per check. They are **shared by every replica** (an in-memory limiter would give each replica its own quota) and **exact under bursts**. Limits use fixed windows.
+
+| Limit | Applies to | Default |
+|---|---|---|
+| All API traffic | per client IP | 600 / minute |
+| Login attempts | per client IP (credential stuffing) | 50 / 15 minutes |
+| Login attempts | per email address, from any IP (password guessing) | 10 / 15 minutes |
+| Sign-ups | per client IP | 10 / hour |
+| Bookings and cancellations | per signed-in user | 30 / minute |
+
+Blocked requests get `429 Too many requests. Try again in N seconds.` with a `Retry-After` header, and the app shows that message. Every limited response carries `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset` headers. The defaults are set in `backend/src/rate-limit.ts`. Old counters are pruned every 10 minutes.
+
+### Other hardening
+
+- **Health check:** `GET /api/health` also checks the database. It returns `503` when the database is unreachable, so Docker marks the replica unhealthy, and the response names the replica that answered. Health checks aren't rate limited.
+- **Graceful shutdown:** on `SIGTERM`, a replica stops accepting connections, finishes the requests already in progress, then closes its database pool. This is what rolling restarts need.
+- **Safe startup with several replicas:** schema setup runs under a PostgreSQL advisory lock. Without it, replicas starting together on an empty database crash on duplicate types. Tested both ways; see the test report.
+- **Request limits:** JSON request bodies are capped at 10 kB (`413` above that), and the `X-Powered-By` header is removed.
+- **Containers:** multi-stage Docker images that contain only production dependencies and run as a non-root user.
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs on every push:
+- the backend type check and test suite with coverage, against a PostgreSQL service container
+- the frontend tests and production build
+- a build of every Docker image
 
 ## Running the tests
 
@@ -138,7 +206,7 @@ PostgreSQL must be running (`docker compose up -d`).
 
 ```bash
 cd backend
-npm test                  # 89 API tests against the ticketing_test database
+npm test                  # 101 API tests against the ticketing_test database
 npm run test:coverage     # same, with a coverage report
 
 cd ../frontend
@@ -193,7 +261,10 @@ The concurrency tests are listed in [docs/TEST_REPORT.md](docs/TEST_REPORT.md#co
 ### Known limits
 
 These are deliberately out of scope for this kata:
-- **No login rate limiting:** add a limiter (for example, per IP and per email) before going live.
+- **No HTTPS in this setup:** nginx serves plain HTTP. Put TLS in front of it, at a cloud load balancer or with certificates on nginx.
+- **One database:** PostgreSQL is a single point of failure, with no replica or automatic failover. A managed Postgres service with a standby replica would remove this.
+- **Rate limiting costs database writes:** each limited request adds one or two small writes. At much higher traffic, a dedicated store such as Redis would take that load off Postgres.
+- **Fixed rate-limit windows:** a client can fit up to twice the limit around a window boundary. A sliding window would fix that.
 - **No idempotency keys:** the UI blocks double-clicks, and a test covers it, but a client that retries after a network timeout could book twice.
 - **Session token in `localStorage`:** this is simple, but a cross-site scripting bug elsewhere could read it. An httpOnly cookie is the stronger option.
 - **Seat capacity can only grow:** admins can add seats but not remove them. Reducing capacity safely needs a rule for what happens to existing bookings.
@@ -203,10 +274,14 @@ These are deliberately out of scope for this kata:
 
 ```
 .
-├── docker-compose.yml          PostgreSQL 16 (dev + test databases)
+├── docker-compose.yml          PostgreSQL (dev); with --profile app: nginx + 3 API replicas + seed
+├── .github/workflows/ci.yml    Tests, build and Docker images on every push
+├── scripts/load-test.mjs       Load test through the load balancer
 ├── backend/
+│   ├── Dockerfile              Multi-stage, non-root image
 │   ├── src/
 │   │   ├── app.ts              Express app factory (no listen, so tests can drive it)
+│   │   ├── rate-limit.ts       Postgres-backed rate limiter shared by all replicas
 │   │   ├── server.ts           Entry point: migrate, then listen
 │   │   ├── config.ts           Environment settings (stops at startup if a required one is missing)
 │   │   ├── errors.ts           AppError, HTTP error helpers, JSON error handler, UUID guard
@@ -216,6 +291,8 @@ These are deliberately out of scope for this kata:
 │   │   └── bookings/           Booking/cancellation service and routes
 │   └── tests/                  API tests, one file per feature, plus shared helpers
 ├── frontend/
+│   ├── Dockerfile              Builds the app, then nginx serves it
+│   ├── nginx.conf              Load balancer, security headers, caching
 │   └── src/
 │       ├── api.ts              Typed API client, session storage
 │       ├── auth.tsx            Sign-in state shared across the app (AuthContext)
@@ -250,6 +327,8 @@ test            → feat(events)      future-only event dates
 test(web)       → feat(web)         prices in Indian rupees
 test(web)       → feat              India-based: IST dates and times, Indian demo events
 test            → fix               edge cases: lost update on seats, overflow, stale tokens, input limits
+test            → feat(api)         shared rate limiting, health checks, hardening
+                  feat(ops)         Docker images, nginx load balancer, CI, load test
 ```
 
 Run `git log --oneline` to see the full history.
@@ -260,9 +339,10 @@ Full report: [docs/TEST_REPORT.md](docs/TEST_REPORT.md)
 
 | Suite | Tests | Result |
 |---|---|---|
-| Backend API | 89 | All passing |
+| Backend API | 101 | All passing |
 | Frontend | 37 | All passing |
-| Backend coverage | | 98.5% lines, 90.4% branches |
+| Load test (3 replicas behind nginx) | 5 checks | All passing |
+| Backend coverage | | 98.3% lines, 86.1% branches |
 
 ## My AI Usage
 
