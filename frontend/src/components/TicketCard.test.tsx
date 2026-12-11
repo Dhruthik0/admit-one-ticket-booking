@@ -75,6 +75,18 @@ describe('TicketCard', () => {
     expect(within(dialog).getByRole('link', { name: 'View my bookings' })).toHaveAttribute('href', '/bookings');
   });
 
+  it('books once even if Confirm is double-clicked', async () => {
+    let resolve!: (b: Booking) => void;
+    const onBook = vi.fn(() => new Promise<Booking>((r) => (resolve = r)));
+    renderCard(upcoming, onBook);
+    await userEvent.click(screen.getByRole('button', { name: /^Book 1 ticket/ }));
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Confirm booking' }));
+    expect(onBook).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Booking…' })).toBeDisabled();
+    resolve(booking(1));
+    expect(await screen.findByRole('dialog', { name: "You're booked" })).toBeInTheDocument();
+  });
+
   it('lets the user back out of the confirmation without booking', async () => {
     const onBook = vi.fn();
     renderCard(upcoming, onBook);
