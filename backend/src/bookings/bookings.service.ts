@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
-import { conflict, notFound } from '../errors.js';
+import { conflict, forbidden, notFound } from '../errors.js';
 import { assertEventId } from '../events/events.service.js';
 
 export const bookTicketsSchema = z.object({
@@ -75,4 +75,42 @@ export async function listUserBookings(userId: string): Promise<Booking[]> {
     userId,
   ]);
   return rows;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Cancels a confirmed booking owned by the user for an event that has not
+ * started, and returns its tickets to the event, in one atomic statement.
+ * The `status = 'CONFIRMED'` guard makes double cancellation impossible.
+ */
+export async function cancelBooking(userId: string, bookingId: string): Promise<Booking> {
+  if (!UUID.test(bookingId)) throw notFound('Booking not found');
+  const { rowCount } = await pool.query(
+    `WITH cancelled AS (
+       UPDATE bookings b SET status = 'CANCELLED', cancelled_at = now()
+       FROM events e
+       WHERE b.id = $1 AND b.user_id = $2 AND b.status = 'CONFIRMED'
+         AND e.id = b.event_id AND e.starts_at > now()
+       RETURNING b.event_id, b.tickets
+     )
+     UPDATE events SET seats_available = seats_available + c.tickets, updated_at = now()
+     FROM cancelled c WHERE events.id = c.event_id`,
+    [bookingId, userId],
+  );
+  if (!rowCount) throw await explainCancelFailure(userId, bookingId);
+  return getBooking(bookingId);
+}
+
+async function explainCancelFailure(userId: string, bookingId: string) {
+  const { rows } = await pool.query<{ ownerId: string; status: string; started: boolean }>(
+    `SELECT b.user_id AS "ownerId", b.status, e.starts_at <= now() AS started
+     FROM bookings b JOIN events e ON e.id = b.event_id WHERE b.id = $1`,
+    [bookingId],
+  );
+  const booking = rows[0];
+  if (!booking) return notFound('Booking not found');
+  if (booking.ownerId !== userId) return forbidden('You can only cancel your own bookings');
+  if (booking.status === 'CANCELLED') return conflict('This booking is already cancelled');
+  return conflict('Bookings cannot be cancelled after the event has started');
 }
