@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticate, requireAdmin } from '../auth/auth.middleware.js';
-import { eventSchema, eventUpdateSchema } from './events.schema.js';
+import { eventSchema, eventUpdateSchema, searchSchema } from './events.schema.js';
 import * as events from './events.service.js';
 
 export const eventsRouter = Router();
@@ -8,6 +8,11 @@ eventsRouter.use(authenticate);
 
 eventsRouter.get('/', async (_req, res) => {
   res.json(await events.listUpcomingEvents());
+});
+
+// Must be registered before '/:id' so "search" is not treated as an id.
+eventsRouter.get('/search', async (req, res) => {
+  res.json(await events.searchEvents(searchSchema.parse(req.query)));
 });
 
 eventsRouter.get('/:id', async (req, res) => {

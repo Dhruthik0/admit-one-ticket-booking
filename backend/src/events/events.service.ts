@@ -1,6 +1,6 @@
 import { pool } from '../db/pool.js';
 import { conflict, notFound } from '../errors.js';
-import type { EventInput, EventUpdate } from './events.schema.js';
+import type { EventInput, EventSearch, EventUpdate } from './events.schema.js';
 
 export interface Event {
   id: string;
@@ -68,6 +68,37 @@ export async function createEvent(input: EventInput): Promise<Event> {
 export async function listUpcomingEvents(): Promise<Event[]> {
   const { rows } = await pool.query<Event>(
     `SELECT ${EVENT_COLUMNS} FROM events e WHERE e.starts_at > now() ORDER BY e.starts_at, e.name`,
+  );
+  return rows;
+}
+
+/** Escapes LIKE wildcards so user input is matched literally. */
+const likePattern = (text: string) => `%${text.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
+
+/**
+ * Searches events with AND-combined filters. Without an explicit `from`,
+ * only upcoming events are returned, matching the default listing.
+ */
+export async function searchEvents(query: EventSearch): Promise<Event[]> {
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+  const add = (sql: string, value: unknown) => {
+    params.push(value);
+    conditions.push(sql.replace('?', `$${params.length}`));
+  };
+
+  if (query.name) add('e.name ILIKE ?', likePattern(query.name));
+  if (query.venue) add('e.venue ILIKE ?', likePattern(query.venue));
+  if (query.category) add('e.category = ?', query.category);
+  if (query.from) add('e.starts_at >= ?', query.from);
+  else conditions.push('e.starts_at > now()');
+  if (query.to) add('e.starts_at <= ?', query.to);
+  if (query.minPrice !== undefined) add('e.price >= ?', query.minPrice);
+  if (query.maxPrice !== undefined) add('e.price <= ?', query.maxPrice);
+
+  const { rows } = await pool.query<Event>(
+    `SELECT ${EVENT_COLUMNS} FROM events e WHERE ${conditions.join(' AND ')} ORDER BY e.starts_at, e.name`,
+    params,
   );
   return rows;
 }

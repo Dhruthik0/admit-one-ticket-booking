@@ -31,3 +31,24 @@ export const eventUpdateSchema = eventSchema
 
 export type EventInput = z.infer<typeof eventSchema>;
 export type EventUpdate = z.infer<typeof eventUpdateSchema>;
+
+/** Query strings send empty inputs as "", which we treat as "filter not set". */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), schema.optional());
+
+export const searchSchema = z
+  .object({
+    name: optional(z.string().trim().max(150)),
+    venue: optional(z.string().trim().max(150)),
+    category: optional(z.enum(CATEGORIES)),
+    from: optional(z.iso.datetime({ offset: true })),
+    to: optional(z.iso.datetime({ offset: true })),
+    minPrice: optional(z.coerce.number().min(0)),
+    maxPrice: optional(z.coerce.number().min(0)),
+  })
+  .refine((q) => q.minPrice === undefined || q.maxPrice === undefined || q.minPrice <= q.maxPrice, {
+    message: 'minPrice cannot be greater than maxPrice',
+    path: ['minPrice'],
+  });
+
+export type EventSearch = z.infer<typeof searchSchema>;

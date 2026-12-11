@@ -30,6 +30,10 @@ describe('GET /api/events/search', () => {
     expect(names(await search({ name: 'jAzZ' }))).toEqual(['Jazz Under Stars']);
   });
 
+  it('treats LIKE wildcards in the search text literally', async () => {
+    expect(names(await search({ name: '%' }))).toEqual([]);
+  });
+
   it('filters by venue (partial) and category (exact)', async () => {
     expect(names(await search({ venue: 'blue' }))).toEqual(['City Derby', 'Jazz Under Stars']);
     expect(names(await search({ category: 'conference' }))).toEqual(['DevSummit']);
