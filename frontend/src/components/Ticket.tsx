@@ -36,7 +36,7 @@ export function Ticket({ category, startsAt, children, stub, muted = false }: Ti
         <div className="min-w-0 flex-1">{children}</div>
       </div>
       <div className="perforation" aria-hidden="true" />
-      <div className="flex flex-col justify-center gap-3 p-5 sm:w-64 sm:p-6">{stub}</div>
+      <div className="flex flex-col justify-center gap-3 p-5 sm:w-76 sm:p-6">{stub}</div>
     </article>
   );
 }

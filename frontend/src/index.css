@@ -28,6 +28,7 @@ body {
   --notch: 14px;
   background: white;
   border-radius: 18px;
+  overflow: hidden; /* clips the notch circles so they bite cleanly into the card */
   border-left: 8px solid var(--edge);
   box-shadow: 0 1px 0 var(--color-steel-deep), 0 12px 28px -18px rgb(23 26 47 / 0.45);
 }
@@ -66,6 +67,8 @@ body {
   .perforation::after { top: auto; bottom: calc(var(--notch) * -2); }
 }
 
+/* Component classes live in the components layer so utilities (e.g. w-24) can still override them. */
+@layer components {
 /* ---------- Controls ---------- */
 .btn-primary {
   @apply rounded-full bg-ultra px-5 py-2.5 font-semibold text-white transition-colors hover:bg-ultra-deep disabled:cursor-not-allowed disabled:bg-steel-deep disabled:text-ink-soft;
@@ -90,7 +93,32 @@ body {
 .stamp {
   @apply inline-block rotate-[-8deg] rounded-md border-2 px-2 py-0.5 font-display text-sm font-extrabold;
 }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* The oversized "ADMIT ONE" ticket on the sign-in page: the app's one loud moment. */
+.admit-ticket {
+  --notch: 22px;
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  padding: 1.75rem 3rem 1.75rem 2.25rem;
+  background: var(--color-marquee);
+  border-radius: 14px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(3.5rem, 9vw, 6.5rem);
+  line-height: 0.85;
+  letter-spacing: -0.03em;
+  transform: rotate(-4deg);
+  box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.6);
+  /* Punch two notches out of the sides so it reads as a torn-off ticket. */
+  mask: radial-gradient(circle at 0 50%, transparent var(--notch), black calc(var(--notch) + 1px)) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent var(--notch), black calc(var(--notch) + 1px)) right / 51% 100% no-repeat;
+}
+.admit-ticket span:last-child {
+  color: var(--color-ink);
 }

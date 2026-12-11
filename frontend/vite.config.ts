@@ -9,6 +9,9 @@ export default defineConfig({
     // Same-origin API calls in development: no CORS, no hard-coded backend URL in the app.
     proxy: { '/api': 'http://localhost:4000' },
   },
+  preview: {
+    proxy: { '/api': 'http://localhost:4000' },
+  },
   test: {
     environment: 'jsdom',
     globals: true,

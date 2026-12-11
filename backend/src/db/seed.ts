@@ -32,7 +32,7 @@ const demoEvents = [
 await migrate();
 const hash = await bcrypt.hash(adminPassword, 10);
 await pool.query(
-  `INSERT INTO users (name, email, password_hash, role) VALUES ('Admin', $1, $2, 'ADMIN')
+  `INSERT INTO users (name, email, password_hash, role) VALUES ('Site Admin', $1, $2, 'ADMIN')
    ON CONFLICT (email) DO UPDATE SET role = 'ADMIN', password_hash = EXCLUDED.password_hash`,
   [adminEmail, hash],
 );
