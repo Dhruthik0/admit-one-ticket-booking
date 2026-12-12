@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Dhruthik0/admit-one-ticket-booking/actions/workflows/ci.yml/badge.svg)](https://github.com/Dhruthik0/admit-one-ticket-booking/actions/workflows/ci.yml)
 
-A full-stack event ticketing app for India. People browse upcoming concerts, conferences, matches and plays in Indian cities. They can search and filter events, book tickets and cancel bookings until doors open. Admins create, edit and delete events and add seats.
+A full-stack event ticketing application, localized for India (INR, IST). Users browse upcoming concerts, conferences, matches and plays. They can search and filter events, book tickets and cancel bookings until doors open. Admins create, edit and delete events and add seats.
 
 It was built test-first as a TDD kata. The backend is a REST API in TypeScript and Express on PostgreSQL. The frontend is a React single-page app styled with Tailwind CSS.
 
@@ -29,10 +29,10 @@ It was built test-first as a TDD kata. The backend is a REST API in TypeScript a
 
 ## Features
 
-**Built for India**
-- **Rupees:** prices are in Indian rupees, with Indian digit grouping (`₹1,499`, `₹1,50,000`). Paise are shown only when an amount has them (`₹72.50`).
-- **IST everywhere:** every date and time is shown and entered in **India Standard Time** (Asia/Kolkata), in Indian format, for example "Tue, 14 Dec, 9:00 pm IST". This holds whatever time zone the viewer's device is in. Admin date entry, date filters and countdown labels ("Tomorrow") all use IST calendar days.
-- **Demo data:** made-up events at real Indian venues in Mumbai, Delhi, Bengaluru, Hyderabad, Jaipur, Goa and Kolkata.
+**Localization**
+- **Currency:** prices are in Indian rupees (INR) with lakh/crore digit grouping, for example `₹1,499` or `₹1,50,000`. Paise are shown only when present.
+- **Time zone:** all dates and times are displayed and entered in India Standard Time (Asia/Kolkata), regardless of the viewer's device time zone. This applies to admin date entry, date filters and relative labels such as "Tomorrow".
+- **Demo data:** fictional events at venues in major Indian cities.
 
 **Everyone (signed in)**
 - Register and sign in. Sessions use JWTs, and the app signs you out automatically when a token expires.
