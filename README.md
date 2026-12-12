@@ -346,4 +346,16 @@ Full report: [docs/TEST_REPORT.md](docs/TEST_REPORT.md)
 
 ## My AI Usage
 
-> **TODO:** this section has not been written yet and must be completed before submission.
+**Tools**
+- **Claude Code** (Anthropic's Claude, run in the terminal): wrote most of the code and tests, working test-first from the kata brief.
+- **Gemini (Antigravity):** used while testing the application.
+
+**How I used them.** I directed the work, made the decisions and reviewed the results:
+- chose the stack (TypeScript, Express, PostgreSQL in Docker)
+- asked for the booking confirmation step and the UI polish
+- localized the app for India (rupees, IST)
+- asked Claude to look for race conditions and edge cases, which found seven bugs that were then fixed test-first
+- asked for rate limiting, a load balancer and production hardening
+- reviewed each change, the screenshots and the load-test results
+
+**Reflection.** AI made building and testing a full-stack app much faster. The value I added was deciding what to build and questioning whether it was correct: asking about race conditions is what surfaced the real bugs. I relied on the tests, the load test and the running app, not on the AI's own claims, to decide when something worked.
