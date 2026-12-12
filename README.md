@@ -358,4 +358,54 @@ Full report: [docs/TEST_REPORT.md](docs/TEST_REPORT.md)
 - asked for rate limiting, a load balancer and production hardening
 - reviewed each change, the screenshots and the load-test results
 
+**Prompts.** The instructions I gave Claude, in order, rewritten for clarity:
+
+<details>
+<summary>Show the 11 prompts</summary>
+
+**1. Build the project**
+> Build the Event Ticket Booking System from the attached kata brief as a new git repository.
+> Stack: Node.js + TypeScript + Express, PostgreSQL in Docker (not in-memory), React + Tailwind SPA.
+> Work test-first: commit failing tests, then the code that passes them, then refactors, so the history shows red-green-refactor.
+> Enforce every business rule from the brief on the server, give the UI a distinct visual identity, and write the README with setup steps, screenshots and a test report.
+> Make reasonable decisions without waiting for me, and list them at the end.
+
+**2. Check the scope**
+> Re-read the requirements: is seat selection (choosing specific seats) required, or only a ticket count?
+> Quote the parts of the brief that decide it before suggesting any change.
+
+**3. Confirm before booking, and polish the details**
+> Add a confirmation step before a booking is made: show the event, venue, date, ticket count, price and total, and book only after the user confirms. Show the booking reference afterwards.
+> Then go through the whole app and improve the small details (loading states, confirmations for cancel and delete, input checks, accessibility), test-first where there is logic.
+
+**4. Show prices in rupees**
+> Show all prices in Indian rupees with Indian digit grouping (₹1,50,000), showing paise only when there are any. Update the tests first.
+
+**5. Make the app India-based**
+> Make the whole app India-based: show and enter all dates and times in IST, whatever the viewer's time zone, in Indian date format, and replace the demo events with events at Indian venues.
+> Prove with tests that the date handling does not depend on the machine's time zone.
+
+**6. Hunt for race conditions and edge cases**
+> Probe the running API for race conditions and edge cases beyond the existing tests: concurrent requests, stale data, number limits, tokens of deleted or demoted users, and input normalisation.
+> Show evidence for each problem found, then fix it test-first. List what is still a known limit.
+
+**7. Review what makes the project unique**
+> Review the project as a reviewer would: what genuinely stands out, and what looks generic or risky (naming, commit history, test gaps, missing deliverables)?
+> Check claims against the code, and rank the improvements.
+
+**8. Make it production-ready**
+> Add rate limiting that is shared across instances, an nginx load balancer in front of several API replicas, and production hardening: health checks, graceful shutdown, request limits, security headers, CI, and a one-command Docker setup.
+> Verify it with a load test through the load balancer: no overselling across replicas, requests spread over replicas, and rate limits shared between them.
+
+**9. Check submission readiness**
+> Is this ready to submit? Test a fresh clone, then list what is still missing against the deliverables, most important first.
+
+**10. Write the AI disclosure**
+> Write a short, accurate "My AI Usage" section: which tools I used, how I used them, and a brief reflection.
+
+**11. Publish**
+> Add the `Co-authored-by: Claude` trailer in the brief's format to the main feature commits, create a public GitHub repository, push, and confirm the CI run passes.
+
+</details>
+
 **Reflection.** AI made building and testing a full-stack app much faster. The value I added was deciding what to build and questioning whether it was correct: asking about race conditions is what surfaced the real bugs. I relied on the tests, the load test and the running app, not on the AI's own claims, to decide when something worked.
