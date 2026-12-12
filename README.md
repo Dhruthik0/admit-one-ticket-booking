@@ -1,5 +1,7 @@
 # Admit One: event ticket booking system
 
+[![CI](https://github.com/Dhruthik0/admit-one-ticket-booking/actions/workflows/ci.yml/badge.svg)](https://github.com/Dhruthik0/admit-one-ticket-booking/actions/workflows/ci.yml)
+
 A full-stack event ticketing app for India. People browse upcoming concerts, conferences, matches and plays in Indian cities. They can search and filter events, book tickets and cancel bookings until doors open. Admins create, edit and delete events and add seats.
 
 It was built test-first as a TDD kata. The backend is a REST API in TypeScript and Express on PostgreSQL. The frontend is a React single-page app styled with Tailwind CSS.
